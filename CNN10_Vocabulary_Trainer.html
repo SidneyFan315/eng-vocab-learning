@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CNN10 單字與句子高效記憶系統</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #38bdf8;
+    --primary-dim: rgba(56, 189, 248, 0.14);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --purple: #a78bfa;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 20px 16px 64px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 640px) {
+    .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .stat-label { color: var(--muted); font-size: 0.78rem; }
+  .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  .tab-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--primary); }
+  .tab-btn.active {
+    background: var(--primary-dim);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  select, input[type="text"], input[type="url"], input[type="password"], textarea {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--primary); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #082f49; border-color: var(--primary); }
+  .btn-green { background: rgba(52,211,153,0.16); color: var(--green); border-color: rgba(52,211,153,0.45); }
+  .btn-amber { background: rgba(251,191,36,0.16); color: var(--amber); border-color: rgba(251,191,36,0.45); }
+  .btn-rose { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.45); }
+  .btn-purple { background: rgba(167,139,250,0.16); color: var(--purple); border-color: rgba(167,139,250,0.45); }
+
+  /* Cloud Sync Bar & Status */
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+  }
+  .sync-pill.ok .sync-dot { background: var(--green); }
+  .sync-pill.ok { border-color: rgba(52,211,153,0.4); color: var(--green); }
+  .sync-pill.syncing .sync-dot { background: var(--amber); animation: pulse 1s infinite; }
+  .sync-pill.syncing { border-color: rgba(251,191,36,0.45); color: var(--amber); }
+  .sync-pill.err .sync-dot { background: var(--rose); }
+  .sync-pill.err { border-color: rgba(251,113,133,0.45); color: var(--rose); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Flashcard */
+  .flashcard-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .badge {
+    font-size: 0.75rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge-date { color: var(--primary); border-color: rgba(56,189,248,0.4); background: var(--primary-dim); }
+  .badge-fix { color: var(--amber); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.12); }
+  .badge-mastered { color: var(--green); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.12); }
+
+  .card-front {
+    text-align: center;
+    padding: 20px 10px;
+  }
+  .word-en {
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+    word-break: break-word;
+  }
+  .word-ipa { color: var(--muted); font-size: 0.95rem; margin-bottom: 14px; }
+  .audio-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+  .card-back {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border);
+    display: none;
+  }
+  .card-back.visible { display: block; animation: fadeIn 0.18s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .zh-meaning {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 12px;
+  }
+  .detail-box {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 11px 14px;
+    margin-bottom: 10px;
+    font-size: 0.92rem;
+  }
+  .detail-title {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--primary);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .correction-box {
+    background: rgba(251,191,36,0.1);
+    border: 1px solid rgba(251,191,36,0.35);
+    color: #fde68a;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    margin-bottom: 10px;
+  }
+
+  .srs-actions {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 560px) {
+    .srs-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .srs-btn {
+    padding: 10px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .srs-btn span { font-size: 0.74rem; font-weight: 500; opacity: 0.85; }
+
+  /* Quiz */
+  .quiz-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .quiz-options {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .quiz-opt {
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.94rem;
+  }
+  .quiz-opt:hover { border-color: var(--primary); }
+  .quiz-opt.correct { background: rgba(52,211,153,0.18); border-color: var(--green); color: #d1fae5; }
+  .quiz-opt.wrong { background: rgba(251,113,133,0.18); border-color: var(--rose); color: #ffe4e6; }
+
+  /* Library */
+  .lib-list { display: grid; gap: 10px; }
+  .lib-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .lib-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .lib-en { font-weight: 700; font-size: 1.04rem; color: #fff; }
+  .lib-zh { color: var(--green); font-weight: 600; margin-top: 4px; }
+  .lib-sub { color: var(--muted); font-size: 0.86rem; margin-top: 6px; }
+
+  /* Import / Sync */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .sync-subgrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .card-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card-panel h3 { margin-top: 0; font-size: 1.05rem; }
+  .hint { color: var(--muted); font-size: 0.84rem; }
+  .field-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; display: block; font-weight: 600; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .sync-log {
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin-top: 10px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0ea5e9;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    display: none;
+    z-index: 99;
+  }
+  .kbd {
+    font-size: 0.72rem;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  /* iPhone & Mobile Ergonomics */
+  button, select, input, textarea { touch-action: manipulation; }
+  @media (max-width: 640px) {
+    .app { padding: 14px 12px calc(72px + env(safe-area-inset-bottom)); }
+    .brand h1 { font-size: 1.2rem; }
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 10px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 0.86rem; }
+    .controls-row select, .controls-row input[type="text"] { width: 100%; font-size: 16px; min-height: 44px; }
+    #tab-sync input[type="text"], input[type="url"], input[type="password"], textarea { font-size: 16px; min-height: 44px; }
+    .btn, .srs-btn, .quiz-opt { min-height: 46px; }
+    .flashcard-wrap { padding: 16px; min-height: 280px; }
+    .word-en { font-size: 1.45rem; }
+    .desktop-only { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>📺 CNN10 高效記憶單字庫</h1>
+      <p>SM-2 間隔重複 × 主動回憶 × 詞源典故 × 雲端雙向同步</p>
+    </div>
+    <div class="badges">
+      <button class="sync-pill" id="headerSyncPill" title="點擊立即與 Google Apps Script 雙向同步">
+        <span class="sync-dot"></span>
+        <span id="headerSyncText">☁️ 雲端待機中</span>
+      </button>
+      <span class="badge badge-date" id="streakBadge">🔥 連續學習 0 天</span>
+      <span class="badge" id="todayBadge">今日已完成 0 張</span>
+      <button class="btn btn-primary" id="quickSaveHtmlBtn" style="padding:5px 10px; font-size:0.78rem; min-height:34px;">💾 存成含進度HTML</button>
+    </div>
+  </header>
+
+  <section class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">總收錄單字/句子</div>
+      <div class="stat-val" id="statTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">今日待複習 / 新詞</div>
+      <div class="stat-val" style="color:var(--primary)" id="statDue">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">學習中 (SRS)</div>
+      <div class="stat-val" style="color:var(--amber)" id="statLearning">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">已精通 (間隔 ≥ 7 天)</div>
+      <div class="stat-val" style="color:var(--green)" id="statMastered">0</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="study">🧠 間隔重複記憶</button>
+    <button class="tab-btn" data-tab="quiz">✍️ 主動回憶測驗</button>
+    <button class="tab-btn" data-tab="library">📚 詞庫與修正總覽</button>
+    <button class="tab-btn" data-tab="sync">☁️ 雲端同步 / 匯入與備份</button>
+  </nav>
+
+  <!-- Tab 1: SRS Flashcards -->
+  <section id="tab-study" class="panel active">
+    <div class="controls-row">
+      <select id="studyEpisodeFilter"></select>
+      <select id="studyModeFilter">
+        <option value="due">只看今日到期 + 新卡（推薦）</option>
+        <option value="all">練習全部卡片</option>
+        <option value="fixed">只複習有修正筆記的卡片</option>
+      </select>
+      <button class="btn" id="shuffleStudyBtn">🔀 隨機洗牌</button>
+      <span class="hint desktop-only" style="margin-left:auto">快速鍵：<span class="kbd">Space</span> 翻面 / <span class="kbd">1-4</span> 評分 / <span class="kbd">A</span> 發音</span>
+    </div>
+
+    <div id="studyContainer"></div>
+  </section>
+
+  <!-- Tab 2: Quiz -->
+  <section id="tab-quiz" class="panel">
+    <div class="controls-row">
+      <select id="quizEpisodeFilter"></select>
+      <select id="quizTypeFilter">
+        <option value="mc">四選一（看英文選中文）</option>
+        <option value="spell">主動拼寫（看中文＋發音寫英文）</option>
+      </select>
+      <button class="btn btn-primary" id="nextQuizBtn">下一題 ➡</button>
+    </div>
+    <div id="quizContainer" class="quiz-box"></div>
+  </section>
+
+  <!-- Tab 3: Library -->
+  <section id="tab-library" class="panel">
+    <div class="controls-row">
+      <select id="libEpisodeFilter"></select>
+      <select id="libStatusFilter">
+        <option value="all">全部狀態</option>
+        <option value="new">尚未學習</option>
+        <option value="learning">學習中</option>
+        <option value="mastered">已精通</option>
+        <option value="fixed">僅顯示有修正的筆記</option>
+      </select>
+      <input type="text" id="libSearch" placeholder="搜尋英文、中文、典故..." style="flex:1; min-width:200px" />
+    </div>
+    <div id="libCount" class="hint" style="margin-bottom:10px"></div>
+    <div id="libList" class="lib-list"></div>
+  </section>
+
+  <!-- Tab 4: Sync & Import -->
+  <section id="tab-sync" class="panel">
+    <!-- Cloud Bidirectional Sync Card -->
+    <div class="card-panel" style="margin-bottom:16px; border-color: rgba(56,189,248,0.45);">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0;">☁️ Google Apps Script 跨裝置雲端雙向同步</h3>
+        <span class="badge badge-date" id="lastSyncBadge">尚未同步</span>
+      </div>
+      <p class="hint" style="margin-top:0;">
+        透過您的 Google Apps Script Web App 作為雲端中繼，在 Mac、Windows 與 iPhone 之間自動合併詞庫與 SM-2 記憶進度。
+        <strong>同步連線設定僅獨立儲存在目前裝置的瀏覽器本機（不會寫入匯出 HTML 或上傳雲端覆蓋其他裝置設定）</strong>，同時完整保留本機 <code>localStorage</code> 離線備份。
+      </p>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div style="display:grid; gap:10px;">
+          <div>
+            <label class="field-label" for="gasUrlInput">Apps Script Web App 網址（本機獨立設定）</label>
+            <input type="url" id="gasUrlInput" style="width:100%;" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="sync-subgrid">
+            <div>
+              <label class="field-label" for="gasProfileInput">同步空間 / Profile ID</label>
+              <input type="text" id="gasProfileInput" style="width:100%;" placeholder="default" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+            </div>
+            <div>
+              <label class="field-label" for="gasTokenInput">選填驗證金鑰 / 密碼 (Token)</label>
+              <div style="display:flex; gap:6px; align-items:stretch;">
+                <input type="password" id="gasTokenInput" style="flex:1; min-width:0;" placeholder="若 GAS 未設可留空" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+                <button type="button" class="btn" id="toggleTokenVisBtn" style="padding:0 12px; min-height:40px; white-space:nowrap; flex-shrink:0;" aria-label="顯示或隱藏密碼">👁 顯示</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="gasDeviceNameInput">本機裝置識別名稱（僅供本機紀錄顯示）</label>
+            <input type="text" id="gasDeviceNameInput" style="width:100%;" placeholder="例如：MacBook / iPhone / 公司筆電" />
+          </div>
+        </div>
+
+        <div style="display:grid; gap:10px; align-content:start;">
+          <label class="toggle-row">
+            <span>🔄 開啟網頁時自動從雲端拉取並雙向合併</span>
+            <input type="checkbox" id="gasAutoPullChk" checked />
+          </label>
+          <label class="toggle-row">
+            <span>⚡ 每次複習評分 / 新增單字後自動背景推送</span>
+            <input type="checkbox" id="gasAutoPushChk" checked />
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <button class="btn btn-primary" id="saveSyncCfgBtn">💾 儲存本機同步設定</button>
+            <button class="btn" id="resetDefaultGasUrlBtn" title="還原為預設 Apps Script 網址">↩ 還原預設網址</button>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px;">
+            <button class="btn btn-green" id="syncNowBtn">🔄 立即雙向同步</button>
+            <button class="btn" id="pullOnlyBtn">⬇ 僅拉取合併</button>
+            <button class="btn btn-amber" id="pushOnlyBtn">⬆ 強制推送覆蓋</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sync-log" id="syncLogBox">[系統就緒] 已載入本機 localStorage 快取，準備進行雲端同步。</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card-panel">
+        <h3>📥 新增其他日期的 CNN10 筆記</h3>
+        <p class="hint">
+          當您看完新的一集 CNN10，只要把 Google Docs 的筆記直接複製貼上（或上傳 <code>.txt</code> / <code>.json</code>），系統會自動解析並合併進目前詞庫，<strong>完全保留舊單字的記憶進度</strong>！
+        </p>
+        <div style="display:grid; gap:10px; margin-top:12px;">
+          <input type="text" id="importDate" placeholder="影片日期，例如 2026-12-11" />
+          <input type="text" id="importTitle" placeholder="影片標題，例如 How AI is changing..." />
+          <textarea id="importText" rows="8" placeholder="貼上您的單字筆記（每行一筆，支援「英文 中文」或「英文 = 中文」或上傳檔案）..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-primary" id="importParseBtn">➕ 解析並加入詞庫</button>
+            <label class="btn" style="display:inline-block;">
+              📂 匯入 .txt / .json 檔
+              <input type="file" id="importFileInput" accept=".txt,.json,.csv" style="display:none" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <h3>💾 本機離線備份與連動檔</h3>
+        <p class="hint">
+          除了 Google Apps Script 雲端同步外，您的所有詞庫與學習進度皆會即時寫入本機瀏覽器 <code>localStorage</code> 作為雙重保險，也可隨時匯出檔案離線保存：
+        </p>
+        <div style="display:grid; gap:10px; margin-top:14px;">
+          <button class="btn btn-primary" id="exportSelfHtmlBtn">💾 下載「含當前進度」的全新 HTML（純資料快照）</button>
+          <button class="btn btn-green" id="exportProgressBtn">⬇ 匯出完整詞庫＋學習進度 (.json)</button>
+          <label class="btn" style="text-align:center;">
+            ⬆ 還原 / 匯入進度備份 (.json)
+            <input type="file" id="restoreProgressInput" accept=".json" style="display:none" />
+          </label>
+          <button class="btn btn-purple" id="exportDataJsonBtn">📦 匯出純單字資料檔 (cnn10_data.json)</button>
+          <button class="btn btn-rose" id="resetProgressBtn">🗑 重置所有學習進度</button>
+        </div>
+        <div class="detail-box" style="margin-top:16px;">
+          <div class="detail-title">💡 跨裝置同步衝突解決邏輯</div>
+          <div class="hint">
+            雙向同步時會自動比對兩端資料：(1) <strong>詞庫集數與單字</strong>以聯集（Union）合併，不遺漏任何一集；(2) <strong>每張卡片的 SRS 記憶進度</strong>會依最新複習時間（<code>updatedAt</code>）或較高熟練度自動擇優合併，確保手機與電腦進度完美銜接。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="application/json" id="cnn10-embedded-state">{"episodes": [{"id": "2026-11-19", "date": "2026-11-19", "title": "How a California freeway ban could impact the world’s largest self-driving car company", "items": [{"id": "1119-01", "en": "Let's get our brains buzzing.", "zh": "讓我們一起來動動腦吧！", "pos": "句子", "ipa": "", "example": "Before we start the quiz, let's get our brains buzzing with a quick riddle. (開始測驗前，我們先用一個小謎語動動腦。)", "etymology": "buzz 原指蜜蜂「嗡嗡叫」，用來比喻大腦高速運轉、思緒活躍的狀態，是 CNN10 常見的開場慣用語。", "correction": ""}, {"id": "1119-02", "en": "If you try to fail and you succeed, which have you done?", "zh": "如果你試圖失敗卻成功了，那你算成功還是失敗？", "pos": "句子", "ipa": "", "example": "That classic paradox—\"If you try to fail and you succeed\"—always makes students pause. (這個經典悖論總是讓學生陷入思考。)", "etymology": "原筆記僅記錄前半句「If you try to fail and you succeed.」，這是 CNN10 的腦筋急轉彎悖論（paradox），補齊後半句語意更完整。", "correction": "原句為不完整問句，已補全悖論後半段並加上語境說明。"}, {"id": "1119-03", "en": "shoelaces", "zh": "鞋帶", "pos": "n. (常複數)", "ipa": "/ˈʃuːˌleɪsɪz/", "example": "Make sure your shoelaces are tied before running. (跑步前確認你的鞋帶綁好了。)", "etymology": "shoe（鞋）+ lace（花邊、細繩）。", "correction": ""}, {"id": "1119-04", "en": "aglet", "zh": "鞋帶兩端的小套管（塑膠或金屬頭）", "pos": "n.", "ipa": "/ˈæɡlɪt/", "example": "Without the aglet, the shoelace quickly unravels. (沒有鞋帶頭，鞋帶很快就會散開。)", "etymology": "源自古法語 aiguillette（小針），與針（aiguille）同源，因為鞋帶頭就像一根小針方便穿過鞋孔。", "correction": ""}, {"id": "1119-05", "en": "handmade talent", "zh": "手作天賦", "pos": "片語", "ipa": "", "example": "Her handmade talent turned a simple hobby into a thriving Etsy shop. (她的手作天賦讓單純的興趣變成了熱門網店。)", "etymology": "hand + made 複合形容詞；talent 原指古希臘貨幣單位「塔蘭特」，後引申為天賦才能。", "correction": ""}, {"id": "1119-06", "en": "A be divided by B", "zh": "A 被 B 分隔／劃分；(數學) A 除以 B", "pos": "片語", "ipa": "", "example": "The city is divided by a wide river. / Twelve divided by three equals four. (這座城市被一條寬闊的河分隔。/ 12 除以 3 等於 4。)", "etymology": "divide 字根 di-（分開）+ vid-（分開），表示「一分為二」。若指因立場/意見而分裂，更常用 divided over。", "correction": "補充：因議題意見分裂較常用 divided over。"}, {"id": "1119-07", "en": "the Union / the Confederacy", "zh": "美國南北戰爭陣營：北方「聯邦」(the Union)、南方「邦聯」(the Confederacy)", "pos": "專有名詞", "ipa": "", "example": "During the American Civil War, the Union fought against the Confederacy. (美國南北戰爭期間，北方聯邦對抗南方邦聯。)", "etymology": "Union（統一、聯邦）代表支持維持美國統一的北方各州；Confederacy（邦聯）指脫離聯邦的南方 11 州。", "correction": ""}, {"id": "1119-08", "en": "confederate", "zh": "(n.) 同盟、共謀、南方支持者；(adj.) 結為同盟的、南方邦聯的；(v.) 使結盟", "pos": "n. / adj. / v.", "ipa": "/kənˈfedərət/", "example": "The thief had a confederate waiting outside in a getaway car. (竊賊有個同夥在外面接應的車上等著。)", "etymology": "con-（共同）+ feder-（盟約，同 federal）+ -ate。注意與 federal（聯邦制，中央權力較強）對比記憶。", "correction": ""}, {"id": "1119-09", "en": "confederacy", "zh": "聯盟、同盟、結社；(大寫時指) 南方邦聯", "pos": "n.", "ipa": "/kənˈfedərəsi/", "example": "Several tribes formed a loose confederacy for mutual defense. (幾個部落組成了鬆散的同盟以互相防衛。)", "etymology": "con-（一起）+ foeder-（條約）+ -acy（名詞字尾）。", "correction": ""}, {"id": "1119-10", "en": "Gettysburg", "zh": "蓋茨堡（美國賓州南部城鎮，南北戰爭關鍵戰役與林肯演說地）", "pos": "專有名詞", "ipa": "/ˈɡetizbɜːrɡ/", "example": "Lincoln delivered the famous Gettysburg Address in November 1863. (林肯於 1863 年 11 月發表了著名的蓋茨堡演說。)", "etymology": "以 1780 年代在此定居並規劃城鎮的 James Gettys 命名，-burg 為「城鎮」之意。", "correction": ""}, {"id": "1119-11", "en": "Pennsylvania", "zh": "賓夕法尼亞州（美國東北/中大西洋州份，簡稱 PA）", "pos": "專有名詞", "ipa": "/ˌpensəlˈveɪniə/", "example": "Philadelphia is the largest city in Pennsylvania. (費城是賓州最大的城市。)", "etymology": "英國國王為紀念海軍上將 William Penn，將其姓氏 Penn 加上拉丁語 sylvania（森林之地），意為「佩恩的林地」。", "correction": ""}, {"id": "1119-12", "en": "casualty", "zh": "傷亡人員（單數指一位傷者或死者；複數 casualties 指傷亡人數）", "pos": "n. (可數)", "ipa": "/ˈkæʒuəlti/", "example": "Heavy casualties were reported after the earthquake. (地震後傳出重大傷亡。)", "etymology": "源自拉丁語 casus（墜落、意外事件），與 casual 同源；最初指「意外事故」，後來專指戰場或災難中的傷亡者。", "correction": "微調說明：單數指單一傷亡人員，複數 casualties 才指「傷亡人數」。"}, {"id": "1119-13", "en": "cemetery", "zh": "墓地、公墓", "pos": "n.", "ipa": "/ˈseməteri/", "example": "The soldiers were buried in the national cemetery. (士兵們被安葬在國家公墓。)", "etymology": "源自希臘語 koimeterion，原意是「睡覺的地方（sleeping place）」，把死亡委婉稱為長眠。", "correction": ""}, {"id": "1119-14", "en": "dedicate (to)", "zh": "把…奉獻給；致力於；為（建築物/紀念碑）舉行落成典禮", "pos": "v.", "ipa": "/ˈdedɪkeɪt/", "example": "The new park was dedicated to the town's fallen heroes. (這座新公園是為了紀念鎮上陣亡的英雄而設立的。)", "etymology": "de-（完全）+ dicare（宣告、奉獻，與 dictate 同源）。在蓋茨堡演說中，林肯用 dedicate 象徵將這片土地奉獻給自由的事業。", "correction": ""}, {"id": "1119-15", "en": "equality", "zh": "平等、相等、等式", "pos": "n.", "ipa": "/ɪˈkwɑːləti/", "example": "The movement fought for gender equality in the workplace. (這場運動爭取職場上的性別平等。)", "etymology": "equ-（相等，同 equal, equator 赤道）+ -ality（名詞狀態）。", "correction": ""}, {"id": "1119-16", "en": "address", "zh": "(n.) 演說、致詞；地址；(v.) 處理、向…演說", "pos": "n. / v.", "ipa": "/əˈdres/", "example": "The president gave a televised address to the nation. (總統向全國發表電視演說。)", "etymology": "ad-（朝向）+ dress（拉直、導正，源自 direct）。把話「直接對著群眾說」就是演說。", "correction": ""}, {"id": "1119-17", "en": "secret intelligence", "zh": "秘密情報", "pos": "片語", "ipa": "", "example": "The agency relies on secret intelligence to prevent cyberattacks. (該機構仰賴秘密情報來防範網路攻擊。)", "etymology": "intelligence 除了「智力」，在軍事與政治新聞中常指「情報」（如 CIA = Central Intelligence Agency）。", "correction": ""}, {"id": "1119-18", "en": "It's a highly classified internal system.", "zh": "這是一個高度機密的內部系統。", "pos": "句子", "ipa": "", "example": "Only senior engineers have access to the classified internal system. (只有資深工程師能存取該機密內部系統。)", "etymology": "classify 原意是「分類」，政府把文件依保密等級「分級（classified）」後，就引申為「機密的」。", "correction": ""}, {"id": "1119-19", "en": "irony", "zh": "諷刺、反諷、具諷刺意味的事", "pos": "n.", "ipa": "/ˈaɪrəni/", "example": "The irony is that the fire station itself burned down. (諷刺的是，消防局自己卻失火燒毀了。)", "etymology": "源自希臘戲劇角色 Eiron（故意裝傻來揭穿對手的聰明人），原指「佯裝無知」，後指言外之意或命運的捉弄。", "correction": ""}, {"id": "1119-20", "en": "temporarily", "zh": "暫時地、臨時地", "pos": "adv.", "ipa": "/ˌtempəˈrerəli/", "example": "The highway is temporarily closed due to construction. (高速公路因施工暫時封閉。)", "etymology": "字根 tempor- 代表「時間」（如 tempo 節奏、temporary 暫時的），只維持一段時間的狀態。", "correction": ""}, {"id": "1119-21", "en": "contemporary", "zh": "當代的、同時代的；(n.) 同代人", "pos": "adj. / n.", "ipa": "/kənˈtempəreri/", "example": "She is a leading figure in contemporary art. (她是當代藝術的領軍人物。)", "etymology": "con-（共同）+ tempor-（時間）+ -ary → 「處於同一個時間裡的」→ 當代的、同輩的。", "correction": ""}, {"id": "1119-22", "en": "thanks partly to backup systems", "zh": "部分歸功於備份系統", "pos": "片語", "ipa": "", "example": "No data was lost during the power cut, thanks partly to backup systems. (停電期間沒有資料遺失，部分歸功於備份系統。)", "etymology": "thanks to 表示正面原因「幸虧、歸功於」，加入副詞 partly 讓語氣更客觀精確。", "correction": "中文潤飾：將「部分要幸虧於備份系統」調整為更自然的「部分歸功於備份系統」。"}, {"id": "1119-23", "en": "outage", "zh": "（電力、網路、服務的）中斷、停電、斷線", "pos": "n.", "ipa": "/ˈaʊtɪdʒ/", "example": "A massive cloud outage disrupted flights across the country. (大規模雲端服務中斷打亂了全國航班。)", "etymology": "out（熄滅、停止運作）+ -age（狀態名詞）→ 電力或系統「斷掉」的狀態。", "correction": "修正解釋：刪除「資源運輸損耗」（較常指 wastage/loss），聚焦於服務/電力中斷。"}, {"id": "1119-24", "en": "Despite spanning more than 3,000 miles and five geographical time zones.", "zh": "儘管橫跨超過 3,000 英里和五個地理時區。", "pos": "片語／從句", "ipa": "", "example": "Despite spanning five time zones, the country uses a single standard time. (儘管橫跨五個時區，該國仍使用單一標準時間。)", "etymology": "Despite + V-ing/名詞片語，後面必須接主要子句才算完整英文句子；span 作動詞意為「橫跨（時間或空間）」。", "correction": "文法註記：此為介系詞片語而非完整句子；將「3000 mile」統一譯為「3,000 英里」。"}, {"id": "1119-25", "en": "a rare move", "zh": "罕見的舉動", "pos": "片語", "ipa": "", "example": "In a rare move, the central bank held an emergency meeting on Sunday. (央行罕見地在週日召開緊急會議。)", "etymology": "新聞高頻搭配：in a rare move（罕見地採取行動）。", "correction": ""}, {"id": "1119-26", "en": "summit", "zh": "高峰會；頂峰、絕頂", "pos": "n.", "ipa": "/ˈsʌmɪt/", "example": "World leaders gathered for the annual climate summit. (世界各國領袖齊聚一堂參加年度氣候峰會。)", "etymology": "源自拉丁語 summus（最高的），邱吉爾在 1950 年代把大國領袖會談比喻為「在世界最高峰（summit）上的對話」，此詞從此沿用至今。", "correction": ""}, {"id": "1119-27", "en": "nuclear arsenals", "zh": "核武庫", "pos": "片語", "ipa": "", "example": "The treaty aims to reduce both nations' nuclear arsenals. (該條約旨在削減兩國的核武庫。)", "etymology": "arsenal 源自阿拉伯語 dar as-sina'a（製造工坊），經威尼斯水手傳入歐洲（威尼斯著名的兵工廠就叫 Arsenale），後泛指軍火庫。", "correction": ""}, {"id": "1119-28", "en": "tremendous", "zh": "極大的、驚人的、極好的", "pos": "adj.", "ipa": "/trəˈmendəs/", "example": "The team made tremendous progress over the past month. (團隊在過去一個月取得了驚人的進展。)", "etymology": "源自拉丁語 tremendus（令人顫抖的，與 tremble 同源），最初指「大到令人發抖」，現在多作褒義「非常棒／極大」。", "correction": ""}, {"id": "1119-29", "en": "warn against", "zh": "警告不要…、告誡防範…", "pos": "片語", "ipa": "", "example": "Economists warned against raising tariffs too quickly. (經濟學家警告不要過快提高關稅。)", "etymology": "against 表示「反對、防備」，因此 warn against + N/V-ing 是「勸人別做某事」。", "correction": "微調：補充「不要做某事」的否定語意。"}, {"id": "1119-30", "en": "unilateralism", "zh": "單邊主義（不顧他國而單方面採取行動的政策）", "pos": "n.", "ipa": "/ˌjuːnɪˈlætərəlɪzəm/", "example": "Critics accused the administration of returning to unilateralism. (批評者指責政府重回單邊主義。)", "etymology": "uni-（單一）+ later-（邊、側，同 lateral）+ -al + -ism（主義）。相對詞是 multilateralism（多邊主義）。", "correction": ""}, {"id": "1119-31", "en": "protectionism", "zh": "貿易保護主義", "pos": "n.", "ipa": "/prəˈtekʃənɪzəm/", "example": "Rising protectionism can slow down global supply chains. (升溫的保護主義可能會拖慢全球供應鏈。)", "etymology": "protect（保護本國產業）+ -ion + -ism。", "correction": ""}, {"id": "1119-32", "en": "He's billing China in an era of disruption and some chaos that Trump has introduced to the international system.", "zh": "他將中國定位在川普為國際體系帶來的動盪與混亂時代中（扮演穩定角色）。", "pos": "句子", "ipa": "", "example": "The company is billing its new phone as the lightest model ever made. (該公司將新款手機定位為史上最輕機型。)", "etymology": "bill 作動詞原指「把演員名字印在海報（playbill）上宣傳」，引申為「將…描繪／宣傳／定位為（bill A as B）」。", "correction": ""}, {"id": "1119-33", "en": "truce", "zh": "停戰、休戰（協議）", "pos": "n.", "ipa": "/truːs/", "example": "The two rivals agreed to a temporary trade truce. (兩個競爭對手同意達成暫時性的貿易休戰。)", "etymology": "與 true（真實、信實）同源，古英語 treow 意為「誓約、承諾」——雙方承諾暫時停火。", "correction": ""}, {"id": "1119-34", "en": "competition over ...", "zh": "針對…的競爭", "pos": "片語", "ipa": "", "example": "Competition over rare earth minerals is intensifying. (針對稀土礦產的競爭正日益加劇。)", "etymology": "over 在此表示「為了爭奪某個對象或議題」。", "correction": ""}, {"id": "1119-35", "en": "loophole", "zh": "（法律或規定中的）漏洞；小孔", "pos": "n.", "ipa": "/ˈluːphoʊl/", "example": "Lawmakers voted to close the tax loophole. (議員投票決定堵住這個稅法漏洞。)", "etymology": "源自中世紀城堡牆上讓弓箭手向外射箭的窄縫（loop），後來比喻法規中可以「鑽出去」的縫隙。", "correction": ""}, {"id": "1119-36", "en": "foreign ministry", "zh": "外交部", "pos": "n.", "ipa": "", "example": "The foreign ministry issued a travel advisory for the region. (外交部針對該地區發布了旅遊警示。)", "etymology": "多數國家稱外交部為 Foreign Ministry / Ministry of Foreign Affairs；美國則稱為 State Department（國務院）。", "correction": ""}, {"id": "1119-37", "en": "fire back", "zh": "反擊、回嗆", "pos": "片語", "ipa": "", "example": "The senator fired back at her critics during the press conference. (該參議員在記者會上回擊批評者。)", "etymology": "fire（開火）+ back（回擊），新聞中常用於言論上的犀利反擊。", "correction": ""}, {"id": "1119-38", "en": "countermeasure", "zh": "反制措施、對策", "pos": "n.", "ipa": "/ˈkaʊntərmeʒər/", "example": "The country announced new countermeasures in response to the sanctions. (該國宣布了針對制裁的新反制措施。)", "etymology": "counter-（反對、對抗）+ measure（措施）。", "correction": "微調：譯為「反制措施」比「反抗手段」更符合外交與政策語境。"}, {"id": "1119-39", "en": "overstretch the concept of national security", "zh": "過度延伸（泛化）國家安全的概念", "pos": "片語", "ipa": "", "example": "Trade partners warned against overstretching the concept of national security. (貿易夥伴警告不要過度泛化國安概念。)", "etymology": "over-（過度）+ stretch（拉長、延伸），常見於批評把所有議題都扯上國安。", "correction": ""}, {"id": "1119-40", "en": "rare earth", "zh": "稀土（元素）", "pos": "n.", "ipa": "", "example": "Rare earth elements are essential for EV batteries and wind turbines. (稀土元素對電動車電池與風力渦輪機至關重要。)", "etymology": "18 世紀化學家剛發現這些氧化物時稱之為 earth（土狀礦物），且當時誤以為很稀少，其實地殼蘊藏量不算極少，只是開採提煉困難。", "correction": ""}, {"id": "1119-41", "en": "pledge", "zh": "(v.)(n.) 發誓、保證、承諾；抵押", "pos": "v. / n.", "ipa": "/pledʒ/", "example": "Tech giants pledged to cut carbon emissions by 2030. (科技巨頭承諾在 2030 年前減少碳排放。)", "etymology": "源自古法語 plege（擔保品、保證人），「把名譽押上去」就是鄭重承諾。", "correction": ""}, {"id": "1119-42", "en": "lateral", "zh": "側面的、橫向的", "pos": "adj.", "ipa": "/ˈlætərəl/", "example": "She made a lateral move to another department at the same pay grade. (她以同薪資職等橫向調動到另一個部門。)", "etymology": "拉丁語 latus（側面），與 unilateral（單邊）、bilateral（雙邊）同源。", "correction": ""}, {"id": "1119-43", "en": "adversary", "zh": "敵人、對手", "pos": "n.", "ipa": "/ˈædvərseri/", "example": "He respected his political adversary despite their sharp disagreements. (儘管意見嚴重分歧，他仍尊重他的政治對手。)", "etymology": "ad-（朝向）+ vers-（轉向，同 reverse）→ 「轉過頭來對著你的人」→ 對手。", "correction": ""}, {"id": "1119-44", "en": "bar", "zh": "(v.) 禁止、封鎖、阻攔；(n.) 酒吧、長條、律師界", "pos": "v. / n.", "ipa": "/bɑːr/", "example": "Autonomous vehicles were barred from using the freeway during peak hours. (自駕車在尖峰時段被禁止行駛該高速公路。)", "etymology": "用一根橫木（bar）把門擋住，就是「禁止進入／封鎖」。", "correction": ""}, {"id": "1119-45", "en": "police traffic break", "zh": "警方交通攔截減速（警車蛇行壓低車速以製造安全空檔）", "pos": "片語", "ipa": "", "example": "Officers conducted a police traffic break to clear debris from the highway. (員警執行交通壓速管制，以清除高速公路上的散落物。)", "etymology": "注意是 break（中斷車流、製造空檔），不是 brake（煞車）！加州公路巡警（CHP）常用警車左右蛇行，讓後方車流慢下來。", "correction": "釐清拼寫：此處固定為 break（製造車流空檔），而非 brake 或 control。"}, {"id": "1119-46", "en": "imminent hazard", "zh": "迫在眉睫的危險", "pos": "片語", "ipa": "", "example": "The leaning tree posed an imminent hazard to nearby power lines. (這棵傾斜的大樹對附近的電線構成了迫在眉睫的危險。)", "etymology": "imminent 來自拉丁語 imminere（懸在頭頂上），感覺下一秒就要掉下來！", "correction": ""}, {"id": "1119-47", "en": "viral", "zh": "爆紅的、病毒式傳播的；病毒引起的", "pos": "adj.", "ipa": "/ˈvaɪrəl/", "example": "The dashcam clip went viral within hours. (這段行車紀錄器影片在幾小時內爆紅。)", "etymology": "virus（病毒）+ -al，網路內容像病毒一樣一人傳十人地擴散。", "correction": ""}, {"id": "1119-48", "en": "make some tweaks", "zh": "做一些微調", "pos": "片語", "ipa": "", "example": "Engineers made some tweaks to the software after the test drive. (工程師在試駕後對軟體做了一些微調。)", "etymology": "tweak 原指「輕輕扭轉、捏一下」，像調整收音機旋鈕一樣做細微修正。", "correction": ""}, {"id": "1119-49", "en": "this ban will not be lifted until…", "zh": "這項禁令在…之前不會解除", "pos": "句型", "ipa": "", "example": "Officials said the ban will not be lifted until safety checks are complete. (官員表示在安全檢查完成前，禁令不會解除。)", "etymology": "解除禁令/封鎖固定搭配動詞 lift（把壓在上面的重物「舉起來移走」）。", "correction": ""}, {"id": "1119-50", "en": "manage to", "zh": "設法做到（成功完成困難的事）", "pos": "片語", "ipa": "", "example": "The self-driving car managed to pull over safely. (這輛自駕車設法安全地靠邊停了下來。)", "etymology": "與 try to（嘗試，不一定成功）不同，manage to 強調「雖然不容易，但最終成功做到」。", "correction": ""}, {"id": "1119-51", "en": "release a statement", "zh": "發表聲明", "pos": "片語", "ipa": "", "example": "The company released a statement apologizing for the delay. (該公司發表聲明對延誤致歉。)", "etymology": "release（釋出、發布）或 issue（發布）皆為新聞中發表聲明的標準動詞。", "correction": ""}, {"id": "1119-52", "en": "ride-hailing service", "zh": "叫車服務（如 Uber, Lyft, Waymo）", "pos": "n.", "ipa": "", "example": "Robotaxis are transforming the ride-hailing service industry. (無人計程車正在改變叫車服務業。)", "etymology": "hail 原指在路邊「揮手招呼計程車（hail a cab）」，現在用手機 App 叫車也沿用 ride-hailing。", "correction": ""}, {"id": "1119-53", "en": "smug", "zh": "沾沾自喜的、自以為是的", "pos": "adj.", "ipa": "/smʌɡ/", "example": "He had a smug smile after winning the argument. (贏得爭論後，他露出沾沾自喜的微笑。)", "etymology": "源自低地德語 smuk（整齊、打扮得體），原本褒義，後來轉變成「過度自我感覺良好」。", "correction": ""}, {"id": "1119-54", "en": "fairground", "zh": "（露天）市集場地、嘉年華會場", "pos": "n.", "ipa": "/ˈferɡraʊnd/", "example": "Thousands of visitors gathered at the county fairground. (數千名遊客聚集在郡市集會場。)", "etymology": "fair（市集、博覽會）+ ground（場地）。", "correction": ""}, {"id": "1119-55", "en": "County-fair horse barn", "zh": "郡（縣）市集裡的馬廄", "pos": "片語", "ipa": "", "example": "Kids lined up outside the county-fair horse barn to pet the ponies. (孩子們在郡市集馬廄外排隊撫摸小馬。)", "etymology": "County-fair（郡市集）是修飾後方名詞 horse barn（馬廄）的定語。", "correction": "修正語序翻譯：原「馬廄縣市集」前後顛倒，應為「郡（縣）市集裡的馬廄」。"}, {"id": "1119-56", "en": "barn", "zh": "穀倉；牲口棚", "pos": "n.", "ipa": "/bɑːrn/", "example": "The old red barn stood at the edge of the farm. (那座老舊的紅色穀倉矗立在農場邊緣。)", "etymology": "古英語 bere（大麥）+ ern（房子）→ 存放大麥的房子 → 穀倉。", "correction": ""}, {"id": "1119-57", "en": "cobweb", "zh": "蜘蛛網（尤指積滿灰塵的舊蛛網）", "pos": "n.", "ipa": "/ˈkɑːbweb/", "example": "They swept the cobwebs off the barn ceiling. (他們把穀倉天花板上的蜘蛛網清掃乾淨。)", "etymology": "源自中古英語 coppe（蜘蛛，同 attercop）+ web（網）。", "correction": ""}, {"id": "1119-58", "en": "notes", "zh": "音符、調子；筆記、便條", "pos": "n.", "ipa": "/noʊts/", "example": "She hit all the high notes effortlessly. (她毫不費力地唱出了所有高音。)", "etymology": "源自拉丁語 nota（記號），記在紙上的文字記號是「筆記」，記在五線譜上的記號就是「音符」。", "correction": ""}, {"id": "1119-59", "en": "noteworthy", "zh": "值得注意的、顯著的", "pos": "adj.", "ipa": "/ˈnoʊtwɜːrði/", "example": "It is noteworthy that no injuries were reported. (值得注意的是，目前沒有傳出任何人員受傷。)", "etymology": "note（注意）+ worthy（值得的）→ 值得記上一筆的。", "correction": ""}, {"id": "1119-60", "en": "penmanship", "zh": "字跡、書法、寫字技巧", "pos": "n.", "ipa": "/ˈpenmənʃɪp/", "example": "Cursive penmanship is making a comeback in some schools. (草寫書法練習正重返部分學校課堂。)", "etymology": "pen（筆）+ man（人）+ -ship（技藝，同 craftsmanship 工藝）。", "correction": ""}]}, {"id": "2026-11-20", "date": "2026-11-20", "title": "26 Years Later：The U.S. Loses Its Measles-Free Status", "items": [{"id": "1120-01", "en": "This past Tuesday", "zh": "剛過去的這個週二（視語境指本週二或上週二）", "pos": "片語", "ipa": "", "example": "The report was published this past Tuesday. (這份報告是在剛過去的這個週二發布的。)", "etymology": "若在週五說 this past Tuesday，指同一週的週二；上週二則常說 last Tuesday。", "correction": "微調說明：補充「剛過去的這個週二」之時間指涉差異。"}, {"id": "1120-02", "en": "measles", "zh": "麻疹（作疾病名時動詞用單數）", "pos": "n.", "ipa": "/ˈmiːzlz/", "example": "Measles is one of the most contagious diseases known. (麻疹是已知傳染力最強的疾病之一。)", "etymology": "源自荷蘭語 masel（斑點），指皮膚上出現許多紅疹斑點。", "correction": ""}, {"id": "1120-03", "en": "elimination", "zh": "消除、根除（本土傳播）", "pos": "n.", "ipa": "/ɪˌlɪmɪˈneɪʃn/", "example": "Health officials celebrated the elimination of the virus in 2000. (衛生官員在 2000 年慶祝成功消除該病毒本土傳播。)", "etymology": "e-（向外）+ limin-（門檻，同 limit）→ 「趕出門檻之外」→ 徹底清除。", "correction": ""}, {"id": "1120-04", "en": "way before you guys were born", "zh": "早在你們出生之前", "pos": "片語", "ipa": "", "example": "Flip phones were popular way before you guys were born. (摺疊手機早在你們出生前就很流行了。)", "etymology": "way 在口語中當副詞加強語氣，意為「遠遠地、早得多」（如 way too much, way back）。", "correction": ""}, {"id": "1120-05", "en": "endemic", "zh": "(adj.) 地方性流行的、某地特有的；(n.) 地方病", "pos": "adj. / n.", "ipa": "/enˈdemɪk/", "example": "The virus became endemic rather than disappearing completely. (該病毒轉為地方性流行，而非完全消失。)", "etymology": "en-（在…裡面）+ dem-（人民，同 democracy）→ 「留在某地民眾之間的」→ 地方性流行；對比 pan-demic（全人類大流行）。", "correction": ""}, {"id": "1120-06", "en": "the same genetic strain", "zh": "相同的基因株（病毒株）", "pos": "片語", "ipa": "", "example": "Tests showed the cases shared the same genetic strain. (檢測顯示這些病例帶有相同的基因株。)", "etymology": "strain 除了「緊繃、拉傷」，在生物學中也指動植物或病毒的「品系、菌株／病毒株」。", "correction": ""}, {"id": "1120-07", "en": "uninterrupted", "zh": "未曾中斷的、連續不斷的", "pos": "adj.", "ipa": "/ˌʌnɪntəˈrʌptɪd/", "example": "Uninterrupted transmission for over a year costs a country its measles-free status. (持續超過一年未中斷的傳播會讓一國失去無麻疹國地位。)", "etymology": "un-（否定）+ inter-（在…之間）+ rupt（打破、斷裂，同 erupt, bankrupt）。", "correction": ""}, {"id": "1120-08", "en": "contagious virus", "zh": "具高度傳染性的病毒（可經飛沫、空氣或接觸人傳人）", "pos": "片語", "ipa": "", "example": "Because it is a highly contagious virus, one case can quickly spread in a school. (因為它是高度傳染性的病毒，一例確診就可能在校園迅速擴散。)", "etymology": "con-（共同）+ tag-（觸碰，同 tangible）→ 一碰就傳開的；現代醫學指透過各種途徑在人與人之間傳染。", "correction": "修正解釋：麻疹主要經空氣飛沫傳染，譯為「具傳染性的病毒」比僅寫「接觸傳染」更準確。"}, {"id": "1120-09", "en": "It causes a rash, fever, cough, and sensitivity to light.", "zh": "這會引起紅疹、發燒、咳嗽以及畏光（對光敏感）。", "pos": "句子", "ipa": "", "example": "Early symptoms include a high fever and sensitivity to light. (早期症狀包含高燒與畏光。)", "etymology": "rash 作名詞指「皮疹」，作形容詞則指「魯莽輕率的」。", "correction": ""}, {"id": "1120-10", "en": "pneumonia", "zh": "肺炎", "pos": "n.", "ipa": "/nuːˈmoʊniə/", "example": "Severe measles infections can lead to pneumonia. (嚴重的麻疹感染可能引發肺炎。)", "etymology": "字首 p 開頭不發音！源自希臘語 pneumon（肺），與 pneu-（空氣、呼吸，如 pneumatic 氣動的）同源。", "correction": ""}, {"id": "1120-11", "en": "encephalitis", "zh": "腦炎", "pos": "n.", "ipa": "/enˌsefəˈlaɪtɪs/", "example": "Encephalitis is a rare but serious complication. (腦炎是一種罕見但嚴重的併發症。)", "etymology": "en-（在內）+ cephal（頭、腦）+ -itis（發炎，同 arthritis 關節炎）。", "correction": ""}, {"id": "1120-12", "en": "a swelling of the brain", "zh": "腦部腫脹（水腫）", "pos": "片語", "ipa": "", "example": "Doctors monitored the patient for any swelling of the brain. (醫師密切監測病患是否出現腦部腫脹。)", "etymology": "swell（腫脹）的名詞形，CNN10 常緊接在專業詞彙 encephalitis 後面用白話解釋給學生聽。", "correction": ""}, {"id": "1120-13", "en": "MMR vaccine (measles, mumps, and rubella)", "zh": "麻疹、腮腺炎、德國麻疹混合疫苗", "pos": "專有名詞", "ipa": "", "example": "Children routinely receive two doses of the MMR vaccine. (兒童通常會接種兩劑 MMR 疫苗。)", "etymology": "取三種疾病首字母縮寫：Measles + Mumps + Rubella。", "correction": ""}, {"id": "1120-14", "en": "mumps", "zh": "腮腺炎", "pos": "n.", "ipa": "/mʌmps/", "example": "Mumps causes painful swelling in the salivary glands. (腮腺炎會導致唾液腺疼痛腫脹。)", "etymology": "源自古詞 mump（鬼臉、嘟嘴），因為患者臉頰腫起來像在做鬼臉。", "correction": ""}, {"id": "1120-15", "en": "rubella", "zh": "德國麻疹（風疹）", "pos": "n.", "ipa": "/ruːˈbelə/", "example": "Rubella is usually mild in children but dangerous during pregnancy. (德國麻疹對兒童通常症狀輕微，但對孕婦很危險。)", "etymology": "源自拉丁語 rubellus（微紅的，與 ruby 紅寶石同源），因會出現淡紅色皮疹得名。", "correction": ""}, {"id": "1120-16", "en": "Two doses are around 97% effective against the disease.", "zh": "接種兩劑對該疾病的保護效力約為 97%。", "pos": "句子", "ipa": "", "example": "Full vaccination is highly effective against severe illness. (完整接種疫苗對預防重症非常有效。)", "etymology": "effective against + 疾病（對…有效），是醫藥新聞標準搭配。", "correction": ""}, {"id": "1120-17", "en": "herd immunity", "zh": "群體免疫", "pos": "片語", "ipa": "", "example": "Measles requires about 95% vaccination coverage to maintain herd immunity. (麻疹需要約 95% 的疫苗覆蓋率才能維持群體免疫。)", "etymology": "herd（獸群、牧群）+ immunity（免疫力），指當群體中夠多人免疫時，病毒就找不到新宿主而無法傳播。", "correction": ""}, {"id": "1120-18", "en": "nationwide", "zh": "全國範圍的（地）", "pos": "adj. / adv.", "ipa": "/ˌneɪʃnˈwaɪd/", "example": "More than 7,500 cases have been reported nationwide. (全國已通報超過 7,500 起病例。)", "etymology": "nation + wide（廣泛遍及），類似用法還有 worldwide（全球）、citywide（全市）。", "correction": ""}, {"id": "1120-19", "en": "outbreak", "zh": "（疾病、衝突等）爆發", "pos": "n.", "ipa": "/ˈaʊtbreɪk/", "example": "Health workers traced the outbreak to an international flight. (衛生人員追查該起疫情爆發至一班國際航班。)", "etymology": "名詞化片語動詞 break out（突然爆發）→ 變成名詞時把 out 放前面：outbreak。", "correction": ""}, {"id": "1120-20", "en": "Utah", "zh": "猶他州（美國西部州份，鹽湖城所在地）", "pos": "專有名詞", "ipa": "/ˈjuːtɑː/", "example": "Utah is famous for its five national parks. (猶他州以其五大國家公園聞名。)", "etymology": "源自當地原住民 Ute 族的名稱（意為「高山上的人」）。", "correction": ""}, {"id": "1120-21", "en": "South Carolina", "zh": "南卡羅來納州", "pos": "專有名詞", "ipa": "/saʊθ ˌkærəˈlaɪnə/", "example": "Charleston is a historic coastal city in South Carolina. (查爾斯頓是南卡羅來納州一座歷史悠久的海濱城市。)", "etymology": "源自拉丁語 Carolus，紀念英國國王查理一世（Charles I）。", "correction": "修正音標：原標註 [ka-rə-ˈlī-nəz] 為複數 Carolinas 的讀音，單州應為 [saʊθ ˌkærəˈlaɪnə]。"}, {"id": "1120-22", "en": "hospitalize", "zh": "使住院治療", "pos": "v.", "ipa": "/ˈhɑːspɪtəlaɪz/", "example": "Roughly one in five unvaccinated patients had to be hospitalized. (約五分之一未接種疫苗的患者需要住院治療。)", "etymology": "hospital + -ize（使進入…狀態），常用被動語態 be hospitalized。", "correction": ""}, {"id": "1120-23", "en": "The vast majority of people", "zh": "絕大多數的人", "pos": "片語", "ipa": "", "example": "The vast majority of people recover without complications. (絕大多數人都能在沒有併發症的情況下康復。)", "etymology": "vast（廣大、巨大的）用來修飾 majority，比 most people 更正式且具強調感。", "correction": ""}, {"id": "1120-24", "en": "pull up", "zh": "（開車）駛近並停下來", "pos": "片語動詞", "ipa": "", "example": "Somebody pulls up; even before they go inside the hospital, they'll get evaluated in this shed out here. (有人開車過來時，甚至在進醫院前就會在外面的棚子接受評估。)", "etymology": "早期馬車時代「拉起韁繩（pull up the reins）」讓馬停下，後來演變成開車靠邊停車。", "correction": ""}, {"id": "1120-25", "en": "get evaluated", "zh": "接受評估（檢傷分類）", "pos": "片語", "ipa": "", "example": "Patients with a fever get evaluated outdoors first. (發燒病患會先在戶外接受評估。)", "etymology": "e-（出）+ valu-（價值，同 value）+ -ate → 評估狀況。", "correction": ""}, {"id": "1120-26", "en": "in this shed out here", "zh": "在這外面的棚子／簡易小屋裡", "pos": "片語", "ipa": "", "example": "We store the garden tools in the shed out back. (我們把園藝工具放在後面的棚屋裡。)", "etymology": "shed 指簡易搭建的棚屋或儲藏室，醫院外搭設的臨時檢傷站也常用此詞。", "correction": ""}, {"id": "1120-27", "en": "personal protective gear", "zh": "個人防護裝備（PPE）", "pos": "片語", "ipa": "", "example": "Nurses wore full personal protective gear when treating patients. (護理師在照護病患時穿戴全套個人防護裝備。)", "etymology": "醫學簡稱常說 PPE（Personal Protective Equipment），新聞口語常用 gear 代替 equipment。", "correction": ""}, {"id": "1120-28", "en": "admit (a patient)", "zh": "（醫院）收治病患住院", "pos": "v.", "ipa": "/ədˈmɪt/", "example": "Three children were admitted to the hospital overnight. (有三名兒童昨晚被醫院收治住院。)", "etymology": "ad-（朝向）+ mit（送、放，同 submit, transmit）→ 「允許進入（病房）」，即收治住院。", "correction": ""}, {"id": "1120-29", "en": "respiratory", "zh": "呼吸的、呼吸系統的", "pos": "adj.", "ipa": "/ˈrespərətɔːri/", "example": "Masks help block respiratory droplets. (口罩有助於阻擋呼吸道飛沫。)", "etymology": "re-（反覆）+ spir（呼吸，同 inspire 吸氣/靈感、expire 呼氣/到期）。", "correction": ""}, {"id": "1120-30", "en": "supplemental / supplementary", "zh": "補充的、額外的（名詞「補充物」為 supplement）", "pos": "adj.", "ipa": "/ˌsʌplɪˈmentl/", "example": "Some patients needed supplemental oxygen. (部分病患需要額外供氧。)", "etymology": "sup-（在下、向上填補）+ ple（填滿，同 complete）→ 補滿不足的部分。", "correction": "微調：supplemental / supplementary 皆為形容詞；名詞「補充物」為 supplement。"}, {"id": "1120-31", "en": "commissioner", "zh": "委員、局長、署長（行政主管）", "pos": "n.", "ipa": "/kəˈmɪʃənər/", "example": "The state health commissioner urged parents to check vaccine records. (州衛生署長呼籲家長檢查疫苗接種紀錄。)", "etymology": "被「委託（commission）」管理特定政府部門或聯盟的首長（如 NBA Commissioner 也是總裁）。", "correction": ""}, {"id": "1120-32", "en": "infectious disease physician", "zh": "傳染病科醫師", "pos": "n.", "ipa": "", "example": "An infectious disease physician explained how quickly the virus spreads. (一位傳染病科醫師解釋了病毒擴散的速度。)", "etymology": "註：在美式英語中，physician 泛指領有執照的所有西醫師（包含內外科 M.D.），但日常與外科醫師（surgeon）對舉時常指非手術科醫師。", "correction": "知識補充：美式英語中 physician 實為所有執業醫師統稱，與 surgeon 相對時才特指內科/非手術醫師。"}, {"id": "1120-33", "en": "close-knit rural communities", "zh": "關係緊密的鄉村社區", "pos": "片語", "ipa": "", "example": "Outbreaks often spread fast in close-knit rural communities with low vaccine uptake. (在疫苗接種率低且關係緊密的鄉村社區，疫情往往迅速擴散。)", "etymology": "knit 原意是「編織毛衣」，close-knit 就像針織得密不透風一樣，形容人際關係緊密團結。", "correction": "補全詞組：原「close-knit rural」缺少中心名詞，補上常見搭配 communities。"}, {"id": "1120-34", "en": "pocket", "zh": "（地圖或人群中的）小塊區域、局部群體", "pos": "n.", "ipa": "/ˈpɑːkɪt/", "example": "There are still small pockets of resistance to the new policy. (對這項新政策仍有小範圍的反彈。)", "etymology": "口袋（pocket）是衣服上獨立的小空間，引申為大環境裡零星分布的「小區塊／小聚落」。", "correction": ""}, {"id": "1120-35", "en": "difficulty symbols", "zh": "難度符號（如雪道綠圓、藍方、黑鑽石標誌）", "pos": "片語", "ipa": "", "example": "Ski resorts use standardized difficulty symbols on trail maps. (滑雪場在雪道圖上使用標準化的難度符號。)", "etymology": "北美滑雪場固定分級：綠圓（初級）、藍方（中級）、黑鑽（高級）。", "correction": ""}, {"id": "1120-36", "en": "even from a distance", "zh": "即使在遠處", "pos": "片語", "ipa": "", "example": "You can spot the bright orange signs even from a distance. (即使從遠處也能一眼看到亮橘色的標誌。)", "etymology": "from a distance（從遠處），at a distance（保持一段距離）。", "correction": ""}, {"id": "1120-37", "en": "snow tubing", "zh": "雪地滑胎（坐在充氣橡膠圈上沿雪坡滑下）", "pos": "n.", "ipa": "", "example": "Snow tubing requires no skiing skills at all. (雪地滑胎完全不需要任何滑雪技巧。)", "etymology": "tube（內胎、圓管），因為早期人們直接拿卡車輪胎的充氣內胎（inner tube）來玩雪或漂流。", "correction": ""}, {"id": "1120-38", "en": "make the thrill a little more accessible", "zh": "讓這份刺激變得更容易體驗（更親民）", "pos": "片語", "ipa": "", "example": "Beginner slopes make the thrill of winter sports a little more accessible. (初學者雪道讓冬季運動的刺激感更容易親近。)", "etymology": "accessible（可進入的、容易取得的），在新聞中常用來指「門檻變低、大眾都能參與」。", "correction": ""}, {"id": "1120-39", "en": "alpine", "zh": "高山上的、阿爾卑斯山脈的", "pos": "adj.", "ipa": "/ˈælpaɪn/", "example": "Alpine skiing is one of the highlights of the Winter Olympics. (高山滑雪是冬奧的重頭戲之一。)", "etymology": "源自歐洲的阿爾卑斯山（the Alps），字根 alp- 在凱爾特語中意為「高山」。", "correction": ""}, {"id": "1120-40", "en": "in person", "zh": "親自、本人到場", "pos": "片語", "ipa": "", "example": "Seeing the red crabs migrate in person is unforgettable. (親眼見證紅蟹遷徙令人難以忘懷。)", "etymology": "強調「本尊親自到場」，與 online / via video call 相對。", "correction": ""}, {"id": "1120-41", "en": "clawsome (migrations)", "zh": "超讚的（帶爪動物大遷徙）—— 主播雙關自創詞", "pos": "adj. (混成詞)", "ipa": "", "example": "Millions of red crabs take part in this clawsome migration every year. (每年有數百萬隻紅蟹參與這場超壯觀的帶爪遷徙。)", "etymology": "並非 -some 字尾！而是 CNN10 主播愛用的雙關混成詞（portmanteau）：claw（蟹爪）+ awesome（超棒的）！", "correction": "解析修正：clawsome 是 claw + awesome 的雙關混成詞，而非「-some 字尾表示特徵」。"}, {"id": "1120-42", "en": "to mate and reproduce", "zh": "交配與繁殖", "pos": "片語", "ipa": "", "example": "The crabs travel from the forest to the ocean to mate and reproduce. (螃蟹從森林前往海洋交配繁殖。)", "etymology": "re-（再次）+ produce（製造）→ 繁衍下一代。", "correction": ""}, {"id": "1120-43", "en": "spawn", "zh": "(v.)(n.) （魚、蛙、蟹等水生動物）產卵；大量引發", "pos": "v. / n.", "ipa": "/spɔːn/", "example": "Salmon swim upstream to spawn. (鮭魚逆流而上產卵。)", "etymology": "源自古法語 espandre（散開、撒出），指水生動物一次排出大量卵。", "correction": ""}, {"id": "1120-44", "en": "the phases of the moon", "zh": "月相（盈虧變化）", "pos": "片語", "ipa": "", "example": "Crab spawning is closely tied to the phases of the moon. (螃蟹產卵與月相變化息息相關。)", "etymology": "phase 源自希臘語 phasis（顯現、外觀），月亮不同時期「顯現出來的樣子」就是月相。", "correction": ""}, {"id": "1120-45", "en": "commuter / underpasses / roadside barriers / road closures", "zh": "通勤者 / 地下道 / 路邊圍欄 / 道路封閉", "pos": "名詞組", "ipa": "", "example": "Roadside barriers and underpasses help commuters avoid hitting migrating crabs. (路邊圍欄與地下道能幫助通勤族避免撞到遷徙中的螃蟹。)", "etymology": "commute 原意是「交換、替代」，19 世紀鐵路公司賣給每天往返市郊乘客的「優惠交換票（commutation ticket）」衍生出 commuter（通勤族）。", "correction": ""}, {"id": "1120-46", "en": "salute", "zh": "(v.)(n.) 敬禮、致敬、致意", "pos": "v. / n.", "ipa": "/səˈluːt/", "example": "The cadets stood at attention to salute the flag. (軍校生立正站好向國旗敬禮。)", "etymology": "源自拉丁語 salus（健康、平安），見面問候祝對方平安（如法語 Salut!）演變成軍中敬禮。", "correction": ""}, {"id": "1120-47", "en": "cadet", "zh": "軍校生、後備軍（警）官學員", "pos": "n.", "ipa": "/kəˈdet/", "example": "Cadets at the military academy wake up at 5:30 a.m. (軍校學員每天清晨五點半起床。)", "etymology": "源自法語 cadet（小兒子），以前歐洲貴族家產由長子繼承，次子或小兒子常被送去從軍，後來就專指年輕軍官學員。", "correction": ""}, {"id": "1120-48", "en": "Staff Sergeant", "zh": "上士（美國陸軍、空軍、陸戰隊軍階）", "pos": "n. (軍階)", "ipa": "/stæf ˈsɑːrdʒənt/", "example": "Staff Sergeant Miller led the morning drill. (米勒上士帶領早操訓練。)", "etymology": "原筆記漏掉 Sergeant！單獨寫 Staff 只有「幕僚／職員」之意，必須寫 Staff Sergeant 才是「上士」。", "correction": "補全缺字：原僅寫「Staff 上士」，應為「Staff Sergeant」。"}, {"id": "1120-49", "en": "Captain", "zh": "（陸軍/空軍/陸戰隊）上尉；（海軍）上校；（船隻/飛機）船長、機長", "pos": "n.", "ipa": "/ˈkæptɪn/", "example": "The captain welcomed everyone aboard the flight. (機長歡迎大家登機。)", "etymology": "源自拉丁語 caput（頭、首領），「帶頭的人」。", "correction": ""}, {"id": "1120-50", "en": "loggerhead (sea turtle)", "zh": "紅海龜（赤蠵龜）", "pos": "n.", "ipa": "/ˈlɔːɡərhed/", "example": "Loggerhead sea turtles return to the same beach where they hatched. (紅海龜會回到牠們當年孵化的同一片海灘。)", "etymology": "logger（大木塊）+ head（頭）→ 因為牠的頭部特別寬大厚實像木塊而得名。", "correction": ""}, {"id": "1120-51", "en": "marine / vulnerable / habitat / nest", "zh": "海洋的 / 易危的（易受傷害的）/ 棲息地 / 巢穴", "pos": "生態詞彙組", "ipa": "", "example": "Protecting marine habitats keeps vulnerable sea turtles safe. (保護海洋棲息地能讓易危海龜保持安全。)", "etymology": "marine 源自拉丁語 mare（海）；vulnerable 源自 vulnus（傷口），意為「容易受傷的」。", "correction": ""}, {"id": "1120-52", "en": "We are astounded and overjoyed by all of your submissions over the past two weeks.", "zh": "過去兩週大家踴躍投稿，令我們感到既驚嘆又無比開心。", "pos": "句子", "ipa": "", "example": "The judges were astounded by the quality of the student submissions. (評審對學生投稿作品的水準驚嘆不已。)", "etymology": "astound 源自拉丁語 ex-tonare（被雷打到一樣震驚，與 thunder 同源），語氣比 surprised 強很多！", "correction": ""}, {"id": "1120-53", "en": "generosity / act on / beget", "zh": "慷慨 / 付諸行動（按…行事）/ 引起、衍生（善意生善意）", "pos": "詞彙組", "ipa": "", "example": "Generosity begets generosity when people act on what inspires them. (當人們將啟發化為行動時，善意便會引發更多善意。)", "etymology": "beget 是古雅用詞（原指生養後代），名言「Generosity begets generosity」常見於公益與感恩節主題。", "correction": ""}, {"id": "1120-54", "en": "hiatus", "zh": "（節目、活動的）暫停、休假空檔、間斷", "pos": "n.", "ipa": "/haɪˈeɪtəs/", "example": "CNN10 is going on a brief hiatus for Thanksgiving break. (CNN10 因感恩節假期將短暫停播。)", "etymology": "源自拉丁語 hiatus（張開的口、裂縫），指時間軸上張開的一段空白，常說 on hiatus（停播／休團中）。", "correction": ""}, {"id": "1120-55", "en": "that's what ... is all about", "zh": "這就是…的全部意義／精髓所在", "pos": "句型", "ipa": "", "example": "Helping each other out—that's what community is all about. (彼此伸出援手——這就是社區精神的精髓所在。)", "etymology": "美式口語極高頻總結句型，用於感性收尾。", "correction": ""}]}, {"id": "2026-11-30", "date": "2026-11-30", "title": "The world’s next chess prodigies are coming from this Asian nation", "items": [{"id": "1130-01", "en": "We hope that your break was full of things that matter most.", "zh": "我們希望您的假期充滿了對您而言最重要的人事物。", "pos": "句子", "ipa": "", "example": "Holidays are a chance to slow down and focus on things that matter most. (假期是放慢腳步、專注於最重要事物的機會。)", "etymology": "matter 當動詞意為「有關係、重要」。", "correction": ""}, {"id": "1130-02", "en": "Quality time", "zh": "美好時光（專心陪伴、有品質的相處時間）", "pos": "片語", "ipa": "", "example": "Putting phones away helps families spend real quality time together. (把手機收起來有助於家人真正共度美好時光。)", "etymology": "相對於隨便待在一起，quality time 強調全心全意互動的寶貴時間。", "correction": ""}, {"id": "1130-03", "en": "second slice of pie", "zh": "第二塊派、再來一塊派", "pos": "片語", "ipa": "", "example": "No one could resist a second slice of pumpkin pie. (沒有人能抗拒再來一塊南瓜派。)", "etymology": "感恩節經典甜點就是南瓜派（pumpkin pie）與胡桃派（pecan pie）。", "correction": ""}, {"id": "1130-04", "en": "a turkey-induced food coma", "zh": "火雞引起的「食物昏迷」（吃太飽想睡覺）", "pos": "片語", "ipa": "", "example": "Half the family fell into a turkey-induced food coma on the couch. (半數家人在沙發上陷入了火雞引發的飯氣攻心。)", "etymology": "N-induced（由某物引起的）；food coma 是美國人幽默形容「吃大餐後血糖飆升想睡」的俚語。", "correction": ""}, {"id": "1130-05", "en": "space shuttles", "zh": "太空梭", "pos": "n.", "ipa": "", "example": "NASA retired its space shuttle fleet in 2011. (美國太空總署於 2011 年讓太空梭機隊退役。)", "etymology": "shuttle 原指織布機上左右來回穿線的「梭子」，因太空梭能重複往返地球與太空而得名。", "correction": ""}, {"id": "1130-06", "en": "endeavor / Endeavour", "zh": "(v.)(n.) 努力、力圖 (+ to V)；(大寫) 奮進號太空梭", "pos": "v. / n.", "ipa": "/ɪnˈdevər/", "example": "We endeavor to make science exciting for every visitor. (我們致力於讓每位訪客都覺得科學很有趣。)", "etymology": "NASA 太空梭「奮進號」採用英式拼法 Endeavour，是為了紀念 18 世紀英國庫克船長的探索船 HMS Endeavour。", "correction": ""}, {"id": "1130-07", "en": "get a glimpse of …", "zh": "瞥見、看一眼", "pos": "片語", "ipa": "", "example": "Crowds lined the streets just to get a glimpse of the shuttle. (群眾沿街排隊，只為一睹太空梭的風采。)", "etymology": "glimpse 與 gleam（微光）、glitter（閃爍）同源，都有「短暫閃過眼前」的畫面感。", "correction": "錯別字修正：原「撇一眼」應為「瞥一眼」。"}, {"id": "1130-08", "en": "blast off", "zh": "（火箭、太空梭）點火發射升空", "pos": "片語動詞", "ipa": "", "example": "The rocket is scheduled to blast off at dawn. (火箭預計在黎明時分點火升空。)", "etymology": "blast（強風噴發、爆破）+ off（離開地面）。", "correction": ""}, {"id": "1130-09", "en": "got a sneak peek", "zh": "提前一睹為快（搶先看）", "pos": "片語", "ipa": "", "example": "Reporters got a sneak peek at the new museum wing before opening day. (記者在開幕前搶先參觀了新博物館展區。)", "etymology": "sneak（偷偷地）+ peek（偷看），兩個押韻字組成的超可愛美式慣用語。", "correction": ""}, {"id": "1130-10", "en": "Hundreds of kids in awe", "zh": "數百名孩子驚嘆不已", "pos": "片語", "ipa": "", "example": "Hundreds of kids stood in awe beneath the giant spacecraft. (數百名孩子站在巨大的太空船下驚嘆不已。)", "etymology": "awe 指夾雜著「敬畏與驚嘆」的情緒（awesome 的字根）。", "correction": ""}, {"id": "1130-11", "en": "reunite", "zh": "(v.) 重聚、再聯合、再統一", "pos": "v.", "ipa": "/ˌriːjuːˈnaɪt/", "example": "The exhibit reunites the shuttle with its original fuel tank. (這場展覽讓太空梭與它原本的燃料箱再次重聚。)", "etymology": "re-（再次）+ unite（結合）。", "correction": ""}, {"id": "1130-12", "en": "the ribbon is cut", "zh": "剪綵（正式開幕）", "pos": "片語", "ipa": "", "example": "Once the ribbon is cut, the public can finally walk inside. (一旦剪綵完成，民眾就能走進去參觀了。)", "etymology": "ribbon-cutting ceremony 即「剪綵儀式」。", "correction": ""}, {"id": "1130-13", "en": "This is a testament to American ambition.", "zh": "這是美國雄心壯志的見證。", "pos": "句子", "ipa": "", "example": "The bridge stands as a testament to brilliant engineering. (這座橋樑是卓越工程技術的見證。)", "etymology": "testament（見證、遺囑，如聖經舊約 Old Testament）與 testify（作證）同源。", "correction": ""}, {"id": "1130-14", "en": "We gotta keep that ambition up.", "zh": "我們必須保持那股雄心。", "pos": "句子", "ipa": "", "example": "We've made great progress, and we gotta keep that momentum up. (我們已經取得很大進展，必須繼續保持這股衝勁。)", "etymology": "gotta = have got to（必須），是美式口語極常見的縮寫。", "correction": ""}, {"id": "1130-15", "en": "I just [put] one hand over the other.", "zh": "我就只是一隻手接著另一隻手（手腳並用往上爬 / 一步一腳印）。", "pos": "句子", "ipa": "", "example": "When climbing the rope, just put one hand over the other. (爬繩索時，只要一隻手接著另一隻手往上抓就好。)", "etymology": "原句為採訪時的口語省略（省略了動詞 put / went）。", "correction": "文法註記：口語省略動詞，補上 [put] 方便理解結構。"}, {"id": "1130-16", "en": "It was a spectacle when Endeavour arrived in LA in 2012 atop a Boeing 747.", "zh": "2012 年，「奮進號」搭載於波音 747 客機上方抵達洛杉磯時，場面相當壯觀。", "pos": "句子", "ipa": "", "example": "The fireworks display was a true spectacle. (這場煙火秀真是壯觀極了。)", "etymology": "spectacle 來自字根 spect-（看，同 spectator 觀眾），「值得一看的大場面」；atop = on top of。", "correction": ""}, {"id": "1130-17", "en": "envision", "zh": "展望、想像、規劃", "pos": "v.", "ipa": "/ɪnˈvɪʒn/", "example": "The founders envisioned a museum where kids could touch real spacecraft. (創辦人構想了一座能讓孩子觸摸真實太空船的博物館。)", "etymology": "en-（在心裡）+ vision（畫面）→ 在腦海中描繪未來的藍圖。", "correction": ""}, {"id": "1130-18", "en": "The museum also includes more than 100 artifacts dedicated to the history of flying, and some are interactive.", "zh": "館內還展出了一百多件與飛行歷史相關的文物，其中部分展品具備互動功能。", "pos": "句子", "ipa": "", "example": "Archaeologists carefully cataloged every artifact from the site. (考古學家仔細編目了遺址出土的每一件文物。)", "etymology": "artifact = arti-（技藝、人工）+ fact（製作，同 factory）→ 「人類雙手做出來的器物／文物」。", "correction": ""}, {"id": "1130-19", "en": "encompass", "zh": "圍繞、包圍；涵蓋、包含", "pos": "v.", "ipa": "/ɪnˈkʌmpəs/", "example": "The exhibit encompasses 60 years of space exploration. (該展覽涵蓋了 60 年的太空探索歷史。)", "etymology": "en-（進入）+ compass（圓規、範圍）→ 用圓規畫一個大圈「全部圈進來」。", "correction": ""}, {"id": "1130-20", "en": "You're shipshape.", "zh": "你狀態很好／井井有條／很精神！", "pos": "片語", "ipa": "", "example": "After a good night's sleep, everything feels shipshape again. (睡了一頓好覺後，一切又恢復最佳狀態了。)", "etymology": "航海用語：船隻保養得像剛出廠一樣整潔（in ship-shape condition），後來用來稱讚人或地方狀態極佳。", "correction": ""}, {"id": "1130-21", "en": "wind tipped it over", "zh": "強風把它吹翻了", "pos": "片語", "ipa": "", "example": "It sank less than a mile from where it launched after wind tipped it over. (它在強風將其吹翻後，於距離下水處不到一英里的地方沉沒。)", "etymology": "tip over 指物體失去平衡「傾倒、翻覆」。", "correction": ""}, {"id": "1130-22", "en": "archaeologist / shipwreck / date back", "zh": "考古學家 / 船難、沉船殘骸 / 追溯至", "pos": "詞彙組", "ipa": "/ˌɑːrkiˈɑːlədʒɪst/", "example": "Archaeologists discovered a shipwreck that dates back to the first century. (考古學家發現了一艘可追溯至西元一世紀的沉船。)", "etymology": "archaeo-（古老）+ -logist（學者）；date back 後方通常接介系詞 to（date back to + 年代）。", "correction": ""}, {"id": "1130-23", "en": "Egyptian / pyramid / ancient clay storage jars", "zh": "埃及人（的）/ 金字塔 / 古代陶製儲罐", "pos": "詞彙組", "ipa": "/ɪˈdʒɪpʃn/", "example": "Ancient clay storage jars were often used to transport olive oil and wine. (古代陶製儲罐常被用來運送橄欖油與葡萄酒。)", "etymology": "clay（黏土、陶土）；jar（廣口罐）。", "correction": ""}, {"id": "1130-24", "en": "Suggesting [內容], [主句]", "zh": "分詞構句：顯示…／這意味著…", "pos": "文法句型", "ipa": "", "example": "The ship carried Roman coins, suggesting it was a merchant vessel. (船上載有羅馬硬幣，顯示這是一艘商船。)", "etymology": "在新聞中常放在句尾（, suggesting ...）作為對前面事實的推論，也可移至句首作分詞構句。", "correction": ""}, {"id": "1130-25", "en": "Talk about a history lesson that's low-key goated.", "zh": "這歷史課真是低調地厲害啊！", "pos": "句子 (俚語)", "ipa": "", "example": "That museum tour was low-key goated. (那場博物館導覽真的超神。)", "etymology": "GOAT = Greatest Of All Time（史上最強），變成形容詞 goated 意為「封神級、超神」；low-key 是「低調地、有點」。CNN10 很愛用 Z 世代俚語拉近與學生距離。", "correction": ""}, {"id": "1130-26", "en": "grandmaster / championship / tournament", "zh": "特級大師（西洋棋最高段位）/ 錦標賽、冠軍頭銜 / 巡迴錦標賽", "pos": "詞彙組", "ipa": "", "example": "She became the youngest chess grandmaster to win the world championship. (她成為贏得世界錦標賽最年輕的西洋棋特級大師。)", "etymology": "西洋棋國際棋聯（FIDE）授與的最高終身頭銜就是 Grandmaster（簡稱 GM）。", "correction": ""}, {"id": "1130-27", "en": "hard take", "zh": "堅定觀點／強硬立場（或犀利評論）", "pos": "片語", "ipa": "", "example": "His hard take on training discipline sparked debate among coaches. (他對訓練紀律的強硬觀點在教練間引發討論。)", "etymology": "媒體語境中 take 作名詞常指「對某事的看法、觀點」（如 hot take 辛辣快評）。", "correction": ""}, {"id": "1130-28", "en": "he's already plotting his path to the top of the game", "zh": "他已經在規劃通往棋壇頂尖之路。", "pos": "句子", "ipa": "", "example": "At just twelve years old, she is plotting her path to the Olympics. (年僅十二歲，她就已經在規劃通往奧運之路。)", "etymology": "plot 原意是「在海圖或地圖上標繪路線」，因此 plot a path 非常形象地表示「精心籌劃路線」。", "correction": ""}, {"id": "1130-29", "en": "mastermind", "zh": "(n.) 策劃者、幕後主腦、才華洋溢的人；(v.) 策劃", "pos": "n. / v.", "ipa": "/ˈmæstərmaɪnd/", "example": "The coach was the mastermind behind the team's winning strategy. (教練是球隊致勝策略的幕後策劃者。)", "etymology": "master（大師級）+ mind（頭腦），形容智謀超群的主導者。", "correction": "錯別字微調：繁體中文「策畫」建議寫作「策劃」。"}, {"id": "1130-30", "en": "alpaca", "zh": "羊駝", "pos": "n.", "ipa": "/ælˈpækə/", "example": "The farm lets visitors walk with friendly alpacas. (這座農場讓遊客與友善的羊駝一起散步。)", "etymology": "源自南美洲安地斯山脈的艾馬拉語 allpaca，由西班牙語傳入英文。", "correction": ""}, {"id": "1130-31", "en": "Staff says they're delightfully stubborn at times and highly entertaining though.", "zh": "不過，工作人員說牠們（羊駝）有時候會有種討喜的固執，而且非常逗趣。", "pos": "句子", "ipa": "", "example": "The puppies are delightfully stubborn when learning new tricks. (小狗在學新把戲時有種可愛的固執。)", "etymology": "delightfully（令人愉悅地）+ stubborn（固執的），反差萌的幽默修辭。", "correction": "代名詞指涉修正：原譯「他們」易誤認為工作人員，句中 they're 實指羊駝，已改為「牠們（羊駝）」。"}, {"id": "1130-32", "en": "the grounds crew", "zh": "場地維護人員", "pos": "片語", "ipa": "", "example": "The grounds crew worked overnight to prepare the field. (場地維護人員連夜工作準備球場。)", "etymology": "grounds（複數）特指建築物周圍的「庭院、場地、園區」。", "correction": ""}, {"id": "1130-33", "en": "cortisol / hormone", "zh": "皮質醇（壓力荷爾蒙）/ 荷爾蒙（激素）", "pos": "n.", "ipa": "/ˈkɔːrtɪsɔːl/", "example": "Spending time with animals can lower cortisol levels. (與動物相處有助於降低皮質醇濃度。)", "etymology": "cortisol 來自拉丁語 cortex（樹皮、外層皮質），因為它是由「腎上腺皮質」分泌的！", "correction": ""}, {"id": "1130-34", "en": "I rolled in with an alpaca.", "zh": "我牽著一隻羊駝走了進去。", "pos": "句子", "ipa": "", "example": "He rolled in ten minutes late holding two iced coffees. (他晚了十分鐘，手裡拿著兩杯冰咖啡悠哉地走進來。)", "etymology": "roll in 是很生動的美式口語，形容人「大搖大擺、帥氣或悠閒地抵達登場」。", "correction": ""}]}], "srsMap": {}, "meta": {"streak": 0, "lastStudyDate": null, "todayCount": 0, "todayDate": null, "savedAt": 0}}</script>
+
+<script>
+function readEmbeddedState() {
+  try {
+    const raw = document.getElementById("cnn10-embedded-state")?.textContent || "{}";
+    return JSON.parse(raw);
+  } catch { return {}; }
+}
+const EMBEDDED = readEmbeddedState();
+const BUILTIN_EPISODES = EMBEDDED.episodes || [];
+const BUILTIN_SRS = EMBEDDED.srsMap || {};
+const BUILTIN_META = EMBEDDED.meta || {};
+
+// LocalStorage Keys: Data Backup (Synced) vs Device-Local Sync Config (Never Synced / Never Embedded)
+const STORAGE_KEY_EPISODES = "cnn10_episodes_v1";
+const STORAGE_KEY_SRS = "cnn10_srs_v1";
+const STORAGE_KEY_META = "cnn10_meta_v1";
+const STORAGE_KEY_DEVICE_SYNC_CFG = "cnn10_device_sync_config_v1";
+
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzlPyYUU5j1jcpTAhPHDRFQq02zQDPKYGpyvBVnMCLnm08354U3U7OqsRHT_q7SWug/exec";
+
+let episodes = [];
+let srsMap = {};
+let meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: 0 };
+let deviceSyncCfg = {
+  gasUrl: DEFAULT_GAS_URL,
+  profileId: "default",
+  token: "",
+  deviceName: detectDefaultDeviceName(),
+  autoPull: true,
+  autoPush: true,
+  lastSyncedAt: 0
+};
+
+let studyQueue = [];
+let studyIdx = 0;
+let currentQuizItem = null;
+let syncInFlight = false;
+let autoPushTimer = null;
+
+function detectDefaultDeviceName() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+  if (/Windows/i.test(ua)) return "Windows PC";
+  if (/Android/i.test(ua)) return "Android";
+  return "Web Browser";
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+
+function formatTime(ts) {
+  if (!ts) return "尚未同步";
+  const d = new Date(Number(ts));
+  if (isNaN(d.getTime())) return "尚未同步";
+  return d.toLocaleString("zh-TW", { hour12: false });
+}
+
+function appendSyncLog(msg) {
+  const box = document.getElementById("syncLogBox");
+  if (!box) return;
+  const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  const lines = box.textContent ? box.textContent.split("\n") : [];
+  lines.push(`[${now}] ${msg}`);
+  if (lines.length > 40) lines.splice(0, lines.length - 40);
+  box.textContent = lines.join("\n");
+  box.scrollTop = box.scrollHeight;
+}
+
+function setSyncBadge(state, text) {
+  const pill = document.getElementById("headerSyncPill");
+  const label = document.getElementById("headerSyncText");
+  if (!pill || !label) return;
+  pill.classList.remove("ok", "syncing", "err");
+  if (state) pill.classList.add(state);
+  label.textContent = text;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+
+// Device-Local Sync Settings (Strictly isolated to current device's localStorage)
+function loadDeviceSyncConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_DEVICE_SYNC_CFG);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      deviceSyncCfg = Object.assign({}, deviceSyncCfg, parsed);
+    }
+  } catch {}
+  if (!deviceSyncCfg.gasUrl) deviceSyncCfg.gasUrl = DEFAULT_GAS_URL;
+  if (!deviceSyncCfg.profileId) deviceSyncCfg.profileId = "default";
+  if (!deviceSyncCfg.deviceName) deviceSyncCfg.deviceName = detectDefaultDeviceName();
+  saveDeviceSyncConfig();
+  renderDeviceSyncConfigUI();
+}
+
+function saveDeviceSyncConfig() {
+  try {
+    localStorage.setItem(STORAGE_KEY_DEVICE_SYNC_CFG, JSON.stringify(deviceSyncCfg));
+  } catch {}
+  const lastBadge = document.getElementById("lastSyncBadge");
+  if (lastBadge) {
+    lastBadge.textContent = deviceSyncCfg.lastSyncedAt
+      ? `上次同步：${formatTime(deviceSyncCfg.lastSyncedAt)}`
+      : "尚未同步";
+  }
+}
+
+function renderDeviceSyncConfigUI() {
+  const urlEl = document.getElementById("gasUrlInput");
+  const profEl = document.getElementById("gasProfileInput");
+  const tokEl = document.getElementById("gasTokenInput");
+  const devEl = document.getElementById("gasDeviceNameInput");
+  const pullEl = document.getElementById("gasAutoPullChk");
+  const pushEl = document.getElementById("gasAutoPushChk");
+  if (urlEl) urlEl.value = deviceSyncCfg.gasUrl || DEFAULT_GAS_URL;
+  if (profEl) profEl.value = deviceSyncCfg.profileId || "default";
+  if (tokEl) tokEl.value = deviceSyncCfg.token || "";
+  if (devEl) devEl.value = deviceSyncCfg.deviceName || "";
+  if (pullEl) pullEl.checked = Boolean(deviceSyncCfg.autoPull);
+  if (pushEl) pushEl.checked = Boolean(deviceSyncCfg.autoPush);
+}
+
+function loadState() {
+  let localMeta = null;
+  let localSrs = null;
+  let localEp = null;
+  try {
+    const rm = localStorage.getItem(STORAGE_KEY_META);
+    if (rm !== null) localMeta = JSON.parse(rm);
+  } catch {}
+  try {
+    const rs = localStorage.getItem(STORAGE_KEY_SRS);
+    if (rs !== null) localSrs = JSON.parse(rs);
+  } catch {}
+  try {
+    const re = localStorage.getItem(STORAGE_KEY_EPISODES);
+    if (re !== null) localEp = JSON.parse(re);
+  } catch {}
+
+  const embeddedSavedAt = Number(BUILTIN_META.savedAt || 0);
+  const localSavedAt = Number(localMeta?.savedAt || 0);
+  const useEmbedded = (localSrs === null) || (embeddedSavedAt > localSavedAt);
+
+  if (useEmbedded) {
+    episodes = mergeEpisodes(BUILTIN_EPISODES, localEp || []);
+    srsMap = mergeSrsMaps(BUILTIN_SRS, localSrs || {});
+    meta = Object.assign({ streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: embeddedSavedAt }, BUILTIN_META);
+  } else {
+    episodes = localEp ? mergeEpisodes(BUILTIN_EPISODES, localEp) : structuredClone(BUILTIN_EPISODES);
+    srsMap = mergeSrsMaps(BUILTIN_SRS, localSrs || {});
+    meta = Object.assign({ streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: 0 }, localMeta);
+  }
+
+  const t = todayStr();
+  if (meta.todayDate !== t) {
+    meta.todayDate = t;
+    meta.todayCount = 0;
+  }
+  saveState(false, false);
+}
+
+function mergeEpisodes(base, extra) {
+  const map = new Map();
+  for (const ep of (base || [])) {
+    if (ep && ep.id) map.set(ep.id, structuredClone(ep));
+  }
+  for (const ep of (extra || [])) {
+    if (!ep || !ep.id) continue;
+    if (!map.has(ep.id)) {
+      map.set(ep.id, structuredClone(ep));
+    } else {
+      const target = map.get(ep.id);
+      if (ep.title && (!target.title || target.title.startsWith("CNN10 "))) {
+        target.title = ep.title;
+      }
+      const seen = new Set((target.items || []).map(i => (i.en || "").toLowerCase()));
+      for (const item of ep.items || []) {
+        if (item && item.en && !seen.has(item.en.toLowerCase())) {
+          target.items.push(structuredClone(item));
+          seen.add(item.en.toLowerCase());
+        }
+      }
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+}
+
+function mergeSrsMaps(localMap, remoteMap) {
+  const merged = structuredClone(localMap || {});
+  const allIds = new Set([...Object.keys(merged), ...Object.keys(remoteMap || {})]);
+  for (const id of allIds) {
+    const a = merged[id];
+    const b = remoteMap ? remoteMap[id] : null;
+    if (!a && b) {
+      merged[id] = structuredClone(b);
+    } else if (a && b) {
+      const ta = Number(a.updatedAt || 0);
+      const tb = Number(b.updatedAt || 0);
+      if (tb > ta) {
+        merged[id] = structuredClone(b);
+      } else if (tb === ta) {
+        if ((b.reps || 0) > (a.reps || 0) || (b.interval || 0) > (a.interval || 0)) {
+          merged[id] = structuredClone(b);
+        }
+      }
+    }
+  }
+  return merged;
+}
+
+function mergeMeta(localM, remoteM) {
+  if (!remoteM) return structuredClone(localM);
+  const t = todayStr();
+  const localToday = localM.todayDate === t ? Number(localM.todayCount || 0) : 0;
+  const remoteToday = remoteM.todayDate === t ? Number(remoteM.todayCount || 0) : 0;
+  const lastStudyDate = [localM.lastStudyDate, remoteM.lastStudyDate].filter(Boolean).sort().pop() || null;
+  return {
+    streak: Math.max(Number(localM.streak || 0), Number(remoteM.streak || 0)),
+    lastStudyDate,
+    todayCount: Math.max(localToday, remoteToday),
+    todayDate: t,
+    savedAt: Math.max(Number(localM.savedAt || 0), Number(remoteM.savedAt || 0))
+  };
+}
+
+function saveState(bumpTimestamp = true, triggerCloudPush = true) {
+  if (bumpTimestamp) meta.savedAt = Date.now();
+  try {
+    localStorage.setItem(STORAGE_KEY_EPISODES, JSON.stringify(episodes));
+    localStorage.setItem(STORAGE_KEY_SRS, JSON.stringify(srsMap));
+    localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+  } catch (e) {
+    console.warn("localStorage 寫入失敗:", e);
+  }
+  if (triggerCloudPush && deviceSyncCfg.autoPush && deviceSyncCfg.gasUrl) {
+    scheduleAutoPush();
+  }
+}
+
+function scheduleAutoPush() {
+  clearTimeout(autoPushTimer);
+  setSyncBadge("syncing", "☁️ 待同步變更...");
+  autoPushTimer = setTimeout(() => {
+    syncBidirectional({ silent: true, mode: "bidirectional" });
+  }, 1500);
+}
+
+// Google Apps Script Bidirectional Cloud Sync
+async function callGasApi(payload) {
+  const url = (deviceSyncCfg.gasUrl || "").trim();
+  if (!url) throw new Error("尚未設定 Apps Script 網址");
+  const enriched = Object.assign({}, payload, {
+    password: payload.token || "",
+    secret: payload.token || ""
+  });
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(enriched),
+    redirect: "follow"
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP 錯誤 (${res.status})`);
+  }
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("回傳格式非 JSON，請確認 GAS 部署權限為「所有人」且已正確部署新版程式碼");
+  }
+  if (data && data.ok === false) {
+    throw new Error(data.error || "Apps Script 回報同步失敗");
+  }
+  return data;
+}
+
+function extractRemoteState(resData) {
+  if (!resData || typeof resData !== "object") return null;
+  const candidates = [resData.data, resData.state, resData.result, resData.payload, resData];
+  for (const src of candidates) {
+    if (!src || typeof src !== "object") continue;
+    const hasEp = Array.isArray(src.episodes);
+    const hasSrs = src.srsMap && typeof src.srsMap === "object";
+    const hasMeta = src.meta && typeof src.meta === "object";
+    if (hasEp || hasSrs || hasMeta) {
+      return {
+        episodes: hasEp ? src.episodes : [],
+        srsMap: hasSrs ? src.srsMap : {},
+        meta: hasMeta ? src.meta : null
+      };
+    }
+  }
+  return null;
+}
+
+function refreshAllViews() {
+  populateEpisodeSelects();
+  updateStats();
+  buildStudyQueue();
+  if (document.getElementById("tab-library")?.classList.contains("active")) {
+    renderLibrary();
+  }
+  if (document.getElementById("tab-quiz")?.classList.contains("active")) {
+    nextQuiz();
+  }
+}
+
+function syncCfgFromInputsIfPresent() {
+  const urlEl = document.getElementById("gasUrlInput");
+  const profEl = document.getElementById("gasProfileInput");
+  const tokEl = document.getElementById("gasTokenInput");
+  const devEl = document.getElementById("gasDeviceNameInput");
+  const pullEl = document.getElementById("gasAutoPullChk");
+  const pushEl = document.getElementById("gasAutoPushChk");
+  if (urlEl && urlEl.value.trim()) deviceSyncCfg.gasUrl = urlEl.value.trim();
+  if (profEl && profEl.value.trim()) deviceSyncCfg.profileId = profEl.value.trim();
+  if (tokEl) {
+    deviceSyncCfg.token = String(tokEl.value || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+  }
+  if (devEl && devEl.value.trim()) deviceSyncCfg.deviceName = devEl.value.trim();
+  if (pullEl) deviceSyncCfg.autoPull = pullEl.checked;
+  if (pushEl) deviceSyncCfg.autoPush = pushEl.checked;
+  saveDeviceSyncConfig();
+}
+
+async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}) {
+  if (syncInFlight) return;
+  // Always read latest input box values first so user doesn't get "密碼錯誤" if they forgot to click Save before Sync!
+  syncCfgFromInputsIfPresent();
+  const url = (deviceSyncCfg.gasUrl || "").trim();
+  if (!url) {
+    setSyncBadge("err", "☁️ 未設定網址");
+    if (!silent) showToast("請先在「雲端同步」分頁填入 Apps Script 網址");
+    return;
+  }
+
+  syncInFlight = true;
+  setSyncBadge("syncing", mode === "pull" ? "☁️ 雲端拉取中..." : mode === "push" ? "☁️ 雲端上傳中..." : "☁️ 雙向同步中...");
+
+  try {
+    const profileId = (deviceSyncCfg.profileId || "default").trim();
+    const token = String(deviceSyncCfg.token || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+    const deviceName = (deviceSyncCfg.deviceName || detectDefaultDeviceName()).trim();
+
+    if (mode === "pull") {
+      // Try GET first (standard GAS doGet pull) or POST with empty/minimal state fallback
+      let pullRes;
+      try {
+        const getUrl = new URL(url);
+        getUrl.searchParams.set("action", "pull");
+        getUrl.searchParams.set("profileId", profileId);
+        if (token) {
+          getUrl.searchParams.set("token", token);
+          getUrl.searchParams.set("password", token);
+        }
+        getUrl.searchParams.set("deviceName", deviceName);
+        const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
+        if (r.ok) {
+          const txt = await r.text();
+          const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok === false && parsed.error) {
+            throw new Error(parsed.error);
+          }
+          if (parsed && parsed.ok !== false && extractRemoteState(parsed)) {
+            pullRes = parsed;
+          }
+        }
+      } catch (e) {
+        if (e && e.message && /密碼|token|驗證|auth|unauthorized/i.test(e.message)) throw e;
+      }
+
+      if (!pullRes) {
+        pullRes = await callGasApi({
+          action: "pull",
+          mode: "pull",
+          profileId,
+          token,
+          deviceName,
+          clientSavedAt: meta.savedAt || 0,
+          state: { episodes: [], srsMap: {}, meta: { savedAt: 0 } }
+        });
+      }
+      const remote = extractRemoteState(pullRes);
+      const remoteSrsCount = remote ? Object.keys(remote.srsMap || {}).length : 0;
+      const remoteEpCount = remote ? (remote.episodes || []).length : 0;
+
+      if (remote) {
+        episodes = mergeEpisodes(episodes, remote.episodes);
+        srsMap = mergeSrsMaps(srsMap, remote.srsMap);
+        meta = mergeMeta(meta, remote.meta);
+        saveState(false, false);
+        refreshAllViews();
+      }
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      setSyncBadge("ok", "☁️ 已拉取合併");
+      appendSyncLog(
+        `拉取成功 [${profileId}]（雲端 ${remoteEpCount} 集 / ${remoteSrsCount} 筆 SRS）→ 本機現有 ${allItems().length} 詞、${Object.keys(srsMap).length} 筆 SRS。`
+      );
+      if (!silent) showToast("✅ 已從雲端拉取並合併最新進度！");
+    } else if (mode === "push") {
+      meta.savedAt = Date.now();
+      saveState(false, false);
+      const pushRes = await callGasApi({
+        action: "push",
+        mode: "push",
+        profileId,
+        token,
+        deviceName,
+        state: { episodes, srsMap, meta }
+      });
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      setSyncBadge("ok", "☁️ 已推送雲端");
+      appendSyncLog(
+        `強制推送成功 [${profileId}]（${deviceName} → 雲端）：${allItems().length} 詞、${Object.keys(srsMap).length} 筆 SRS` +
+        (pushRes?.updatedAt ? `（雲端時間戳 ${pushRes.updatedAt}）` : "。")
+      );
+      if (!silent) showToast("✅ 已將本機完整進度推送至雲端！");
+    } else {
+      // True two-way merge:
+      // 1) Try GET doGet first to read remote state without triggering GAS "missing state" validation
+      let pullRes = null;
+      let remote = null;
+      try {
+        const getUrl = new URL(url);
+        getUrl.searchParams.set("action", "pull");
+        getUrl.searchParams.set("profileId", profileId);
+        if (token) {
+          getUrl.searchParams.set("token", token);
+          getUrl.searchParams.set("password", token);
+        }
+        getUrl.searchParams.set("deviceName", deviceName);
+        const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
+        if (r.ok) {
+          const txt = await r.text();
+          const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok === false && parsed.error) {
+            throw new Error(parsed.error);
+          }
+          if (parsed && parsed.ok !== false) {
+            pullRes = parsed;
+            remote = extractRemoteState(parsed);
+          }
+        }
+      } catch (e) {
+        if (e && e.message && /密碼|token|驗證|auth|unauthorized/i.test(e.message)) throw e;
+      }
+
+      // 2) Fallback to POST action: "sync" WITH full state payload so GAS never complains "缺少 state 資料"
+      if (!remote) {
+        pullRes = await callGasApi({
+          action: "sync",
+          mode: "sync",
+          profileId,
+          token,
+          deviceName,
+          state: { episodes, srsMap, meta }
+        });
+        remote = extractRemoteState(pullRes);
+      }
+
+      const beforeItemCount = allItems().length;
+      const beforeSrsCount = Object.keys(srsMap).length;
+      const remoteSrsCount = remote ? Object.keys(remote.srsMap || {}).length : 0;
+      const remoteEpCount = remote ? (remote.episodes || []).length : 0;
+
+      // 2) Merge remote into local
+      if (remote) {
+        episodes = mergeEpisodes(episodes, remote.episodes);
+        srsMap = mergeSrsMaps(srsMap, remote.srsMap);
+        meta = mergeMeta(meta, remote.meta);
+      }
+
+      const afterItemCount = allItems().length;
+      const afterSrsCount = Object.keys(srsMap).length;
+
+      // 3) Save merged state locally and push merged state back to cloud
+      saveState(false, false);
+      const pushRes = await callGasApi({
+        action: "push",
+        mode: "push",
+        profileId,
+        token,
+        deviceName,
+        state: { episodes, srsMap, meta }
+      });
+
+      refreshAllViews();
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      setSyncBadge("ok", "☁️ 雲端已同步");
+
+      if (!remote || (remoteEpCount === 0 && remoteSrsCount === 0)) {
+        appendSyncLog(
+          `⚠️ 雙向同步完成 [${profileId}]，但雲端目前回傳無既有資料（已推送本機 ${afterItemCount} 詞 / ${afterSrsCount} 筆 SRS）。若另一裝置仍無變化，請確認 Apps Script 是否確實將資料存入 Google Sheet 或 PropertiesService。`
+        );
+      } else {
+        appendSyncLog(
+          `雙向同步完成 [${profileId}]（雲端 ${remoteEpCount} 集 / ${remoteSrsCount} 筆 SRS）：單字 ${beforeItemCount}→${afterItemCount}，SRS ${beforeSrsCount}→${afterSrsCount}` +
+          (pushRes?.saved ? "（已寫回雲端）" : "。")
+        );
+      }
+      if (!silent) showToast(`☁️ 雙向同步完成！共 ${afterItemCount} 筆詞彙、${afterSrsCount} 筆進度`);
+    }
+  } catch (err) {
+    console.error("Cloud sync error:", err);
+    setSyncBadge("err", "☁️ 同步失敗(已存本機)");
+    appendSyncLog(`同步失敗：${err.message}（資料已安全保留於本機 localStorage）`);
+    if (!silent) showToast(`⚠️ 雲端同步失敗：${err.message}`);
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+function allItems() {
+  const list = [];
+  for (const ep of episodes) {
+    for (const item of ep.items) {
+      list.push({ ...item, epId: ep.id, epDate: ep.date, epTitle: ep.title });
+    }
+  }
+  return list;
+}
+
+function getSRS(id) {
+  return srsMap[id] || { reps: 0, interval: 0, ease: 2.5, nextReview: todayStr(), updatedAt: 0 };
+}
+
+function isDue(id) {
+  const s = srsMap[id];
+  if (!s) return true;
+  return s.nextReview <= todayStr();
+}
+
+function updateStats() {
+  const items = allItems();
+  let due = 0, learning = 0, mastered = 0;
+  for (const it of items) {
+    const s = srsMap[it.id];
+    if (!s) {
+      due++;
+    } else {
+      if (s.nextReview <= todayStr()) due++;
+      if (s.interval >= 7) mastered++;
+      else learning++;
+    }
+  }
+  document.getElementById("statTotal").textContent = items.length;
+  document.getElementById("statDue").textContent = due;
+  document.getElementById("statLearning").textContent = learning;
+  document.getElementById("statMastered").textContent = mastered;
+  document.getElementById("streakBadge").textContent = `🔥 連續學習 ${meta.streak} 天`;
+  document.getElementById("todayBadge").textContent = `今日已完成 ${meta.todayCount} 張`;
+}
+
+function populateEpisodeSelects() {
+  const selects = ["studyEpisodeFilter", "quizEpisodeFilter", "libEpisodeFilter"];
+  for (const sid of selects) {
+    const sel = document.getElementById(sid);
+    const prev = sel.value || "all";
+    sel.innerHTML = `<option value="all">全部集數 (${episodes.length} 集)</option>`;
+    for (const ep of episodes) {
+      const opt = document.createElement("option");
+      opt.value = ep.id;
+      opt.textContent = `${ep.date} — ${ep.title.slice(0, 42)}${ep.title.length > 42 ? "…" : ""} (${ep.items.length})`;
+      sel.appendChild(opt);
+    }
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+}
+
+function speak(text, rate = 0.95) {
+  if (!("speechSynthesis" in window)) {
+    showToast("您的瀏覽器不支援語音朗讀");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const clean = text.replace(/\[.*?\]/g, "").replace(/\(.*?\)/g, "").trim();
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.lang = "en-US";
+  utter.rate = rate;
+  window.speechSynthesis.speak(utter);
+}
+
+// SM-2 Algorithm
+function rateCard(id, quality) {
+  const prev = getSRS(id);
+  let { reps, interval, ease } = prev;
+
+  if (quality === 1) {
+    reps = 0;
+    interval = 0;
+  } else {
+    if (reps === 0) interval = 1;
+    else if (reps === 1) interval = quality === 4 ? 5 : 3;
+    else {
+      const mult = quality === 2 ? 1.2 : quality === 4 ? ease * 1.3 : ease;
+      interval = Math.max(1, Math.round(interval * mult));
+    }
+    reps += 1;
+  }
+
+  if (quality === 2) ease = Math.max(1.3, ease - 0.15);
+  if (quality === 3) ease = Math.max(1.3, ease);
+  if (quality === 4) ease = Math.min(3.0, ease + 0.15);
+
+  const next = new Date();
+  next.setDate(next.getDate() + interval);
+  srsMap[id] = {
+    reps,
+    interval,
+    ease: Number(ease.toFixed(2)),
+    nextReview: next.toISOString().slice(0, 10),
+    updatedAt: Date.now()
+  };
+
+  const t = todayStr();
+  if (meta.lastStudyDate !== t) {
+    const yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    meta.streak = meta.lastStudyDate === yest.toISOString().slice(0, 10) ? meta.streak + 1 : 1;
+    meta.lastStudyDate = t;
+  }
+  meta.todayCount += 1;
+  saveState(true, true);
+  updateStats();
+
+  if (quality === 1) {
+    studyQueue.push(studyQueue[studyIdx]);
+  }
+  studyIdx++;
+  renderStudyCard();
+}
+
+function previewInterval(id, quality) {
+  const prev = getSRS(id);
+  if (quality === 1) return "立即重來";
+  let iv = 1;
+  if (prev.reps === 0) iv = 1;
+  else if (prev.reps === 1) iv = quality === 4 ? 5 : 3;
+  else iv = Math.max(1, Math.round(prev.interval * (quality === 2 ? 1.2 : quality === 4 ? prev.ease * 1.3 : prev.ease)));
+  return `${iv} 天後`;
+}
+
+function buildStudyQueue() {
+  const epFilter = document.getElementById("studyEpisodeFilter").value;
+  const mode = document.getElementById("studyModeFilter").value;
+  let items = allItems();
+  if (epFilter !== "all") items = items.filter(i => i.epId === epFilter);
+  if (mode === "due") items = items.filter(i => isDue(i.id));
+  if (mode === "fixed") items = items.filter(i => Boolean(i.correction));
+  studyQueue = items;
+  studyIdx = 0;
+  renderStudyCard();
+}
+
+function renderStudyCard() {
+  const box = document.getElementById("studyContainer");
+  if (!studyQueue.length || studyIdx >= studyQueue.length) {
+    box.innerHTML = `
+      <div class="flashcard-wrap" style="align-items:center; justify-content:center; text-align:center;">
+        <div style="font-size:2.4rem;">🎉</div>
+        <h2 style="margin:8px 0 4px;">這個篩選條件下的卡片都完成了！</h2>
+        <p class="hint">您可以切換成「練習全部卡片」繼續複習，或前往「主動回憶測驗」檢驗記憶。</p>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+          <button class="btn btn-primary" onclick="document.getElementById('studyModeFilter').value='all'; buildStudyQueue();">重新練習全部</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const item = studyQueue[studyIdx];
+  const s = srsMap[item.id];
+  const statusBadge = !s ? `<span class="badge">🆕 新卡片</span>` :
+    s.interval >= 7 ? `<span class="badge badge-mastered">✅ 已精通 (${s.interval}天)</span>` :
+    `<span class="badge">🔄 複習中 (${s.interval}天)</span>`;
+
+  box.innerHTML = `
+    <div class="flashcard-wrap">
+      <div>
+        <div class="card-meta">
+          <div class="badges">
+            <span class="badge badge-date">${item.epDate}</span>
+            <span class="badge">${item.pos}</span>
+            ${statusBadge}
+            ${item.correction ? `<span class="badge badge-fix">✏️ 已修正筆記</span>` : ""}
+          </div>
+          <span class="hint">進度 ${studyIdx + 1} / ${studyQueue.length}</span>
+        </div>
+
+        <div class="card-front">
+          <div class="word-en">${escapeHtml(item.en)}</div>
+          ${item.ipa ? `<div class="word-ipa">${escapeHtml(item.ipa)}</div>` : ""}
+          <div class="audio-row">
+            <button class="btn" onclick="speak(studyQueue[studyIdx].en, 0.95)">🔊 常速發音</button>
+            <button class="btn" onclick="speak(studyQueue[studyIdx].en, 0.68)">🐢 慢速發音</button>
+            <button class="btn btn-primary" id="revealBtn" onclick="revealCard()">👁 顯示答案 (Space)</button>
+          </div>
+        </div>
+
+        <div class="card-back" id="cardBack">
+          <div class="zh-meaning">${escapeHtml(item.zh)}</div>
+          ${item.correction ? `<div class="correction-box"><strong>✏️ 筆記修正說明：</strong>${escapeHtml(item.correction)}</div>` : ""}
+          ${item.example ? `<div class="detail-box"><div class="detail-title">💬 延伸例句</div><div>${escapeHtml(item.example)} <button class="btn" style="padding:2px 8px; font-size:0.75rem; margin-left:6px;" onclick="speak(studyQueue[studyIdx].example.split('(')[0], 0.92)">🔊 聽例句</button></div></div>` : ""}
+          ${item.etymology ? `<div class="detail-box"><div class="detail-title">💡 詞源典故與記憶法</div><div>${escapeHtml(item.etymology)}</div></div>` : ""}
+
+          <div class="srs-actions">
+            <button class="srs-btn btn-rose" onclick="rateCard('${item.id}', 1)">1. 忘了 <span>${previewInterval(item.id, 1)}</span></button>
+            <button class="srs-btn btn-amber" onclick="rateCard('${item.id}', 2)">2. 有點難 <span>${previewInterval(item.id, 2)}</span></button>
+            <button class="srs-btn btn-green" onclick="rateCard('${item.id}', 3)">3. 記住了 <span>${previewInterval(item.id, 3)}</span></button>
+            <button class="srs-btn btn-purple" onclick="rateCard('${item.id}', 4)">4. 太簡單 <span>${previewInterval(item.id, 4)}</span></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function revealCard() {
+  const back = document.getElementById("cardBack");
+  const btn = document.getElementById("revealBtn");
+  if (back) back.classList.add("visible");
+  if (btn) btn.style.display = "none";
+}
+
+// Quiz
+function nextQuiz() {
+  const epFilter = document.getElementById("quizEpisodeFilter").value;
+  const type = document.getElementById("quizTypeFilter").value;
+  let pool = allItems();
+  if (epFilter !== "all") pool = pool.filter(i => i.epId === epFilter);
+  if (type === "spell") {
+    const wordsOnly = pool.filter(i => i.en.split(" ").length <= 3 && !i.en.includes("…"));
+    if (wordsOnly.length >= 1) pool = wordsOnly;
+  }
+  const box = document.getElementById("quizContainer");
+  if (!pool.length) {
+    box.innerHTML = `<p class="hint">此條件下沒有題目。</p>`;
+    return;
+  }
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  currentQuizItem = item;
+
+  if (type === "mc") {
+    const distractors = allItems()
+      .filter(i => i.id !== item.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const options = [item, ...distractors].sort(() => Math.random() - 0.5);
+    box.innerHTML = `
+      <div class="badges" style="margin-bottom:10px;">
+        <span class="badge badge-date">${item.epDate}</span>
+        <span class="badge">${item.pos}</span>
+      </div>
+      <div class="word-en" style="font-size:1.5rem;">${escapeHtml(item.en)}</div>
+      <button class="btn" style="margin-top:6px;" onclick="speak(currentQuizItem.en)">🔊 朗讀題目</button>
+      <div class="quiz-options">
+        ${options.map(o => `<button class="quiz-opt" onclick="checkMC(this, '${o.id === item.id}')">${escapeHtml(o.zh)}</button>`).join("")}
+      </div>
+      <div id="quizFeedback" style="margin-top:14px;"></div>
+    `;
+  } else {
+    box.innerHTML = `
+      <div class="badges" style="margin-bottom:10px;">
+        <span class="badge badge-date">${item.epDate}</span>
+        <span class="badge">${item.pos}</span>
+      </div>
+      <div style="font-size:1.25rem; font-weight:700; color:var(--green); margin-bottom:10px;">${escapeHtml(item.zh)}</div>
+      <div class="controls-row">
+        <button class="btn" onclick="speak(currentQuizItem.en, 0.85)">🔊 聽發音提示</button>
+        <input type="text" id="spellInput" placeholder="輸入對應英文..." style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter') checkSpell()" />
+        <button class="btn btn-primary" onclick="checkSpell()">送出檢查</button>
+      </div>
+      <div id="quizFeedback" style="margin-top:14px;"></div>
+    `;
+    setTimeout(() => document.getElementById("spellInput")?.focus(), 50);
+  }
+}
+
+function checkMC(btn, isCorrectStr) {
+  const isCorrect = isCorrectStr === "true";
+  document.querySelectorAll(".quiz-opt").forEach(b => b.disabled = true);
+  btn.classList.add(isCorrect ? "correct" : "wrong");
+  const fb = document.getElementById("quizFeedback");
+  fb.innerHTML = `
+    <div class="detail-box">
+      <div class="detail-title">${isCorrect ? "✅ 答對了！" : "❌ 正確答案：" + escapeHtml(currentQuizItem.zh)}</div>
+      ${currentQuizItem.etymology ? `<div>${escapeHtml(currentQuizItem.etymology)}</div>` : ""}
+    </div>`;
+}
+
+function checkSpell() {
+  const inp = document.getElementById("spellInput");
+  if (!inp) return;
+  const user = inp.value.trim().toLowerCase();
+  const ans = currentQuizItem.en.replace(/\(.*?\)/g, "").trim().toLowerCase();
+  const ok = user === ans;
+  document.getElementById("quizFeedback").innerHTML = `
+    <div class="detail-box" style="border:1px solid ${ok ? "var(--green)" : "var(--rose)"}">
+      <div class="detail-title">${ok ? "✅ 拼寫完全正確！" : "❌ 正確寫法：" + escapeHtml(currentQuizItem.en)}</div>
+      <div>${escapeHtml(currentQuizItem.example || currentQuizItem.etymology || "")}</div>
+    </div>`;
+}
+
+// Library
+function renderLibrary() {
+  const ep = document.getElementById("libEpisodeFilter").value;
+  const st = document.getElementById("libStatusFilter").value;
+  const q = document.getElementById("libSearch").value.trim().toLowerCase();
+
+  let items = allItems();
+  if (ep !== "all") items = items.filter(i => i.epId === ep);
+  if (st === "new") items = items.filter(i => !srsMap[i.id]);
+  if (st === "learning") items = items.filter(i => srsMap[i.id] && srsMap[i.id].interval < 7);
+  if (st === "mastered") items = items.filter(i => srsMap[i.id] && srsMap[i.id].interval >= 7);
+  if (st === "fixed") items = items.filter(i => Boolean(i.correction));
+  if (q) {
+    items = items.filter(i =>
+      (i.en + " " + i.zh + " " + (i.etymology || "") + " " + (i.example || "")).toLowerCase().includes(q)
+    );
+  }
+
+  document.getElementById("libCount").textContent = `共顯示 ${items.length} 筆結果`;
+  const list = document.getElementById("libList");
+  list.innerHTML = items.map(item => {
+    const s = srsMap[item.id];
+    const stText = !s ? "未學習" : s.interval >= 7 ? `已精通 (${s.interval}天)` : `學習中 (${s.interval}天)`;
+    return `
+      <div class="lib-item">
+        <div class="lib-head">
+          <div>
+            <div class="lib-en">${escapeHtml(item.en)} ${item.ipa ? `<span class="hint">${escapeHtml(item.ipa)}</span>` : ""}</div>
+            <div class="lib-zh">${escapeHtml(item.zh)}</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-date">${item.epDate}</span>
+            <span class="badge">${item.pos}</span>
+            <span class="badge">${stText}</span>
+            ${item.correction ? `<span class="badge badge-fix">✏️ 已修正</span>` : ""}
+            <button class="btn" style="padding:3px 9px; font-size:0.78rem;" onclick='speak(${JSON.stringify(item.en)})'>🔊</button>
+          </div>
+        </div>
+        ${item.correction ? `<div class="correction-box" style="margin-top:8px;">✏️ ${escapeHtml(item.correction)}</div>` : ""}
+        ${item.example ? `<div class="lib-sub">💬 ${escapeHtml(item.example)}</div>` : ""}
+        ${item.etymology ? `<div class="lib-sub">💡 ${escapeHtml(item.etymology)}</div>` : ""}
+      </div>`;
+  }).join("");
+}
+
+// Import parser
+function parseNoteLines(raw) {
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  let idx = 1;
+  for (const line of lines) {
+    let en = "", zh = "";
+    if (line.includes("=")) {
+      const p = line.split("=");
+      en = p[0].trim(); zh = p.slice(1).join("=").trim();
+    } else if (line.includes("＝")) {
+      const p = line.split("＝");
+      en = p[0].trim(); zh = p.slice(1).join("＝").trim();
+    } else {
+      const m = line.match(/^(.*?)([\u4e00-\u9fff].*)$/);
+      if (m) {
+        en = m[1].trim();
+        zh = m[2].trim();
+      } else {
+        en = line;
+        zh = "（待補充中文解釋）";
+      }
+    }
+    if (en) {
+      items.push({
+        id: `imp-${Date.now()}-${idx++}`,
+        en, zh, pos: "筆記匯入", ipa: "", example: "", etymology: "", correction: ""
+      });
+    }
+  }
+  return items;
+}
+
+function addImportedEpisode(date, title, items) {
+  const epId = date || todayStr();
+  const newEp = {
+    id: epId,
+    date: epId,
+    title: title || `CNN10 ${epId}`,
+    items
+  };
+  episodes = mergeEpisodes(episodes, [newEp]);
+  saveState(true, true);
+  refreshAllViews();
+  showToast(`已成功匯入 ${items.length} 筆單字！`);
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Event Listeners
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    const target = btn.dataset.tab;
+    document.getElementById("tab-" + target).classList.add("active");
+    if (target === "quiz" && !currentQuizItem) nextQuiz();
+    if (target === "library") renderLibrary();
+  });
+});
+
+document.getElementById("headerSyncPill").addEventListener("click", () => {
+  syncBidirectional({ silent: false, mode: "bidirectional" });
+});
+
+document.getElementById("toggleTokenVisBtn").addEventListener("click", () => {
+  const inp = document.getElementById("gasTokenInput");
+  const btn = document.getElementById("toggleTokenVisBtn");
+  if (!inp || !btn) return;
+  const isPwd = inp.type === "password";
+  inp.type = isPwd ? "text" : "password";
+  btn.textContent = isPwd ? "🙈 隱藏" : "👁 顯示";
+});
+
+["gasUrlInput", "gasProfileInput", "gasTokenInput", "gasDeviceNameInput"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener("input", () => {
+      deviceSyncCfg.gasUrl = document.getElementById("gasUrlInput").value.trim() || DEFAULT_GAS_URL;
+      deviceSyncCfg.profileId = document.getElementById("gasProfileInput").value.trim() || "default";
+      deviceSyncCfg.token = String(document.getElementById("gasTokenInput").value || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+      deviceSyncCfg.deviceName = document.getElementById("gasDeviceNameInput").value.trim() || detectDefaultDeviceName();
+      saveDeviceSyncConfig();
+    });
+  }
+});
+
+document.getElementById("saveSyncCfgBtn").addEventListener("click", () => {
+  deviceSyncCfg.gasUrl = document.getElementById("gasUrlInput").value.trim() || DEFAULT_GAS_URL;
+  deviceSyncCfg.profileId = document.getElementById("gasProfileInput").value.trim() || "default";
+  deviceSyncCfg.token = (document.getElementById("gasTokenInput").value || "").trim();
+  document.getElementById("gasTokenInput").value = deviceSyncCfg.token;
+  deviceSyncCfg.deviceName = document.getElementById("gasDeviceNameInput").value.trim() || detectDefaultDeviceName();
+  deviceSyncCfg.autoPull = document.getElementById("gasAutoPullChk").checked;
+  deviceSyncCfg.autoPush = document.getElementById("gasAutoPushChk").checked;
+  saveDeviceSyncConfig();
+  appendSyncLog(`已儲存本機同步設定（裝置：${deviceSyncCfg.deviceName}，空間：${deviceSyncCfg.profileId}）。`);
+  showToast("✅ 本機同步設定已儲存（僅存於此裝置）");
+});
+
+document.getElementById("resetDefaultGasUrlBtn").addEventListener("click", () => {
+  document.getElementById("gasUrlInput").value = DEFAULT_GAS_URL;
+  deviceSyncCfg.gasUrl = DEFAULT_GAS_URL;
+  saveDeviceSyncConfig();
+  showToast("已還原為預設 Apps Script 網址");
+});
+
+document.getElementById("syncNowBtn").addEventListener("click", () => {
+  syncBidirectional({ silent: false, mode: "bidirectional" });
+});
+document.getElementById("pullOnlyBtn").addEventListener("click", () => {
+  syncBidirectional({ silent: false, mode: "pull" });
+});
+document.getElementById("pushOnlyBtn").addEventListener("click", () => {
+  if (!confirm("確定要用目前裝置的資料強制覆蓋雲端資料嗎？")) return;
+  syncBidirectional({ silent: false, mode: "push" });
+});
+
+document.getElementById("studyEpisodeFilter").addEventListener("change", buildStudyQueue);
+document.getElementById("studyModeFilter").addEventListener("change", buildStudyQueue);
+document.getElementById("shuffleStudyBtn").addEventListener("click", () => {
+  studyQueue.sort(() => Math.random() - 0.5);
+  studyIdx = 0;
+  renderStudyCard();
+  showToast("已隨機洗牌！");
+});
+
+document.getElementById("quizEpisodeFilter").addEventListener("change", nextQuiz);
+document.getElementById("quizTypeFilter").addEventListener("change", nextQuiz);
+document.getElementById("nextQuizBtn").addEventListener("click", nextQuiz);
+
+document.getElementById("libEpisodeFilter").addEventListener("change", renderLibrary);
+document.getElementById("libStatusFilter").addEventListener("change", renderLibrary);
+document.getElementById("libSearch").addEventListener("input", renderLibrary);
+
+document.getElementById("importParseBtn").addEventListener("click", () => {
+  const date = document.getElementById("importDate").value.trim() || todayStr();
+  const title = document.getElementById("importTitle").value.trim() || `CNN10 ${date}`;
+  const raw = document.getElementById("importText").value;
+  const items = parseNoteLines(raw);
+  if (!items.length) return showToast("請先貼上至少一行筆記內容");
+  addImportedEpisode(date, title, items);
+  document.getElementById("importText").value = "";
+});
+
+document.getElementById("importFileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  if (file.name.endsWith(".json")) {
+    try {
+      const data = JSON.parse(text);
+      const arr = Array.isArray(data) ? data : (data.episodes || []);
+      episodes = mergeEpisodes(episodes, arr);
+      saveState(true, true);
+      refreshAllViews();
+      showToast("已從 JSON 檔更新詞庫！");
+    } catch {
+      showToast("JSON 格式錯誤");
+    }
+  } else {
+    const items = parseNoteLines(text);
+    const dateMatch = file.name.match(/\d{4}-\d{2}-\d{2}/);
+    const date = dateMatch ? dateMatch[0] : todayStr();
+    const title = file.name.replace(/\.[^.]+$/, "");
+    addImportedEpisode(date, title, items);
+  }
+  e.target.value = "";
+});
+
+function downloadJson(filename, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportSelfContainedHtml() {
+  meta.savedAt = Date.now();
+  saveState(false, false);
+  const clone = document.documentElement.cloneNode(true);
+  const stateEl = clone.querySelector("#cnn10-embedded-state");
+  if (stateEl) stateEl.textContent = JSON.stringify({ episodes, srsMap, meta });
+  ["#studyContainer", "#quizContainer", "#libList"].forEach(sel => {
+    const el = clone.querySelector(sel);
+    if (el) el.innerHTML = "";
+  });
+  ["#gasUrlInput", "#gasProfileInput", "#gasTokenInput", "#gasDeviceNameInput"].forEach(sel => {
+    const inp = clone.querySelector(sel);
+    if (inp) inp.removeAttribute("value");
+  });
+  const logBox = clone.querySelector("#syncLogBox");
+  if (logBox) logBox.textContent = "[系統就緒] 已載入本機 localStorage 快取，準備進行雲端同步。";
+  const toast = clone.querySelector("#toast");
+  if (toast) toast.style.display = "none";
+
+  const htmlOut = "<!DOCTYPE html>\n" + clone.outerHTML;
+  const blob = new Blob([htmlOut], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "CNN10_Vocabulary_Trainer.html";
+  a.click();
+  showToast("已下載含最新進度的 HTML（本機同步設定已獨立隔離）");
+}
+
+document.getElementById("exportSelfHtmlBtn").addEventListener("click", exportSelfContainedHtml);
+document.getElementById("quickSaveHtmlBtn").addEventListener("click", exportSelfContainedHtml);
+
+document.getElementById("exportProgressBtn").addEventListener("click", () => {
+  downloadJson(`CNN10_Backup_${todayStr()}.json`, { episodes, srsMap, meta });
+  showToast("已匯出完整備份檔！");
+});
+
+document.getElementById("exportDataJsonBtn").addEventListener("click", () => {
+  downloadJson("cnn10_data.json", episodes);
+  showToast("已匯出 cnn10_data.json！");
+});
+
+document.getElementById("restoreProgressInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.episodes) episodes = mergeEpisodes(episodes, data.episodes);
+    if (data.srsMap) srsMap = mergeSrsMaps(srsMap, data.srsMap);
+    if (data.meta) meta = mergeMeta(meta, data.meta);
+    saveState(true, true);
+    refreshAllViews();
+    showToast("學習進度已還原並合併！");
+  } catch {
+    showToast("無法讀取備份檔");
+  }
+  e.target.value = "";
+});
+
+document.getElementById("resetProgressBtn").addEventListener("click", () => {
+  if (!confirm("確定要清除所有複習進度嗎？（詞庫內容不會刪除）")) return;
+  srsMap = {};
+  meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: todayStr(), savedAt: Date.now() };
+  saveState(true, true);
+  refreshAllViews();
+  showToast("學習進度已重置");
+});
+
+document.addEventListener("keydown", (e) => {
+  if (!document.getElementById("tab-study").classList.contains("active")) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    revealCard();
+  } else if (e.key.toLowerCase() === "a" && studyQueue[studyIdx]) {
+    speak(studyQueue[studyIdx].en);
+  } else if (["1","2","3","4"].includes(e.key)) {
+    const back = document.getElementById("cardBack");
+    if (back && back.classList.contains("visible") && studyQueue[studyIdx]) {
+      rateCard(studyQueue[studyIdx].id, Number(e.key));
+    }
+  }
+});
+
+// Try optional external cnn10_data.json if served over HTTP
+async function tryLoadExternalData() {
+  if (location.protocol === "file:") return;
+  try {
+    const res = await fetch("cnn10_data.json", { cache: "no-store" });
+    if (res.ok) {
+      const ext = await res.json();
+      if (Array.isArray(ext)) {
+        episodes = mergeEpisodes(episodes, ext);
+        saveState(false, false);
+        refreshAllViews();
+      }
+    }
+  } catch {}
+}
+
+// Boot Sequence
+loadDeviceSyncConfig();
+loadState();
+refreshAllViews();
+tryLoadExternalData();
+
+if (deviceSyncCfg.autoPull && deviceSyncCfg.gasUrl) {
+  syncBidirectional({ silent: true, mode: "bidirectional" });
+}
+</script>
+</body>
+</html>
