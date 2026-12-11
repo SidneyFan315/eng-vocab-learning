@@ -947,14 +947,35 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
     const deviceName = (deviceSyncCfg.deviceName || detectDefaultDeviceName()).trim();
 
     if (mode === "pull") {
-      const pullRes = await callGasApi({
-        action: "pull",
-        mode: "pull",
-        profileId,
-        token,
-        deviceName,
-        clientSavedAt: meta.savedAt || 0
-      });
+      // Try GET first (standard GAS doGet pull) or POST with empty/minimal state fallback
+      let pullRes;
+      try {
+        const getUrl = new URL(url);
+        getUrl.searchParams.set("action", "pull");
+        getUrl.searchParams.set("profileId", profileId);
+        if (token) getUrl.searchParams.set("token", token);
+        getUrl.searchParams.set("deviceName", deviceName);
+        const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
+        if (r.ok) {
+          const txt = await r.text();
+          const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok !== false && extractRemoteState(parsed)) {
+            pullRes = parsed;
+          }
+        }
+      } catch {}
+
+      if (!pullRes) {
+        pullRes = await callGasApi({
+          action: "pull",
+          mode: "pull",
+          profileId,
+          token,
+          deviceName,
+          clientSavedAt: meta.savedAt || 0,
+          state: { episodes: [], srsMap: {}, meta: { savedAt: 0 } }
+        });
+      }
       const remote = extractRemoteState(pullRes);
       const remoteSrsCount = remote ? Object.keys(remote.srsMap || {}).length : 0;
       const remoteEpCount = remote ? (remote.episodes || []).length : 0;
@@ -994,18 +1015,27 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
       if (!silent) showToast("✅ 已將本機完整進度推送至雲端！");
     } else {
       // True two-way merge:
-      // 1) Pull latest remote state first
-      let pullRes = await callGasApi({
-        action: "pull",
-        mode: "pull",
-        profileId,
-        token,
-        deviceName,
-        clientSavedAt: meta.savedAt || 0
-      });
-      let remote = extractRemoteState(pullRes);
+      // 1) Try GET doGet first to read remote state without triggering GAS "missing state" validation
+      let pullRes = null;
+      let remote = null;
+      try {
+        const getUrl = new URL(url);
+        getUrl.searchParams.set("action", "pull");
+        getUrl.searchParams.set("profileId", profileId);
+        if (token) getUrl.searchParams.set("token", token);
+        getUrl.searchParams.set("deviceName", deviceName);
+        const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
+        if (r.ok) {
+          const txt = await r.text();
+          const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok !== false) {
+            pullRes = parsed;
+            remote = extractRemoteState(parsed);
+          }
+        }
+      } catch {}
 
-      // Fallback to action: "sync" if GAS didn't return state on "pull"
+      // 2) Fallback to POST action: "sync" WITH full state payload so GAS never complains "缺少 state 資料"
       if (!remote) {
         pullRes = await callGasApi({
           action: "sync",
