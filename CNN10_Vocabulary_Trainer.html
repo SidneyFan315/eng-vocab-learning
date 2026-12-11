@@ -327,8 +327,13 @@
   /* Import / Sync */
   .grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 16px;
+  }
+  .sync-subgrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
   .card-panel {
     background: var(--surface);
@@ -406,7 +411,7 @@
     .tabs::-webkit-scrollbar { display: none; }
     .tab-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 0.86rem; }
     .controls-row select, .controls-row input[type="text"] { width: 100%; font-size: 16px; min-height: 44px; }
-    input[type="url"], input[type="password"], textarea { font-size: 16px; }
+    #tab-sync input[type="text"], input[type="url"], input[type="password"], textarea { font-size: 16px; min-height: 44px; }
     .btn, .srs-btn, .quiz-opt { min-height: 46px; }
     .flashcard-wrap { padding: 16px; min-height: 280px; }
     .word-en { font-size: 1.45rem; }
@@ -523,16 +528,16 @@
             <label class="field-label" for="gasUrlInput">Apps Script Web App 網址（本機獨立設定）</label>
             <input type="url" id="gasUrlInput" style="width:100%;" placeholder="https://script.google.com/macros/s/.../exec" />
           </div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <div class="sync-subgrid">
             <div>
               <label class="field-label" for="gasProfileInput">同步空間 / Profile ID</label>
-              <input type="text" id="gasProfileInput" style="width:100%;" placeholder="default" />
+              <input type="text" id="gasProfileInput" style="width:100%;" placeholder="default" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
             </div>
             <div>
               <label class="field-label" for="gasTokenInput">選填驗證金鑰 / 密碼 (Token)</label>
               <div style="display:flex; gap:6px; align-items:stretch;">
                 <input type="password" id="gasTokenInput" style="flex:1; min-width:0;" placeholder="若 GAS 未設可留空" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
-                <button type="button" class="btn" id="toggleTokenVisBtn" style="padding:0 10px; min-height:38px; white-space:nowrap;" aria-label="顯示或隱藏密碼">👁 顯示</button>
+                <button type="button" class="btn" id="toggleTokenVisBtn" style="padding:0 12px; min-height:40px; white-space:nowrap; flex-shrink:0;" aria-label="顯示或隱藏密碼">👁 顯示</button>
               </div>
             </div>
           </div>
@@ -877,11 +882,15 @@ function scheduleAutoPush() {
 async function callGasApi(payload) {
   const url = (deviceSyncCfg.gasUrl || "").trim();
   if (!url) throw new Error("尚未設定 Apps Script 網址");
+  const enriched = Object.assign({}, payload, {
+    password: payload.token || "",
+    secret: payload.token || ""
+  });
 
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(enriched),
     redirect: "follow"
   });
 
@@ -932,8 +941,28 @@ function refreshAllViews() {
   }
 }
 
+function syncCfgFromInputsIfPresent() {
+  const urlEl = document.getElementById("gasUrlInput");
+  const profEl = document.getElementById("gasProfileInput");
+  const tokEl = document.getElementById("gasTokenInput");
+  const devEl = document.getElementById("gasDeviceNameInput");
+  const pullEl = document.getElementById("gasAutoPullChk");
+  const pushEl = document.getElementById("gasAutoPushChk");
+  if (urlEl && urlEl.value.trim()) deviceSyncCfg.gasUrl = urlEl.value.trim();
+  if (profEl && profEl.value.trim()) deviceSyncCfg.profileId = profEl.value.trim();
+  if (tokEl) {
+    deviceSyncCfg.token = String(tokEl.value || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+  }
+  if (devEl && devEl.value.trim()) deviceSyncCfg.deviceName = devEl.value.trim();
+  if (pullEl) deviceSyncCfg.autoPull = pullEl.checked;
+  if (pushEl) deviceSyncCfg.autoPush = pushEl.checked;
+  saveDeviceSyncConfig();
+}
+
 async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}) {
   if (syncInFlight) return;
+  // Always read latest input box values first so user doesn't get "密碼錯誤" if they forgot to click Save before Sync!
+  syncCfgFromInputsIfPresent();
   const url = (deviceSyncCfg.gasUrl || "").trim();
   if (!url) {
     setSyncBadge("err", "☁️ 未設定網址");
@@ -956,17 +985,25 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
         const getUrl = new URL(url);
         getUrl.searchParams.set("action", "pull");
         getUrl.searchParams.set("profileId", profileId);
-        if (token) getUrl.searchParams.set("token", token);
+        if (token) {
+          getUrl.searchParams.set("token", token);
+          getUrl.searchParams.set("password", token);
+        }
         getUrl.searchParams.set("deviceName", deviceName);
         const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
         if (r.ok) {
           const txt = await r.text();
           const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok === false && parsed.error) {
+            throw new Error(parsed.error);
+          }
           if (parsed && parsed.ok !== false && extractRemoteState(parsed)) {
             pullRes = parsed;
           }
         }
-      } catch {}
+      } catch (e) {
+        if (e && e.message && /密碼|token|驗證|auth|unauthorized/i.test(e.message)) throw e;
+      }
 
       if (!pullRes) {
         pullRes = await callGasApi({
@@ -1025,18 +1062,26 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
         const getUrl = new URL(url);
         getUrl.searchParams.set("action", "pull");
         getUrl.searchParams.set("profileId", profileId);
-        if (token) getUrl.searchParams.set("token", token);
+        if (token) {
+          getUrl.searchParams.set("token", token);
+          getUrl.searchParams.set("password", token);
+        }
         getUrl.searchParams.set("deviceName", deviceName);
         const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
         if (r.ok) {
           const txt = await r.text();
           const parsed = JSON.parse(txt);
+          if (parsed && parsed.ok === false && parsed.error) {
+            throw new Error(parsed.error);
+          }
           if (parsed && parsed.ok !== false) {
             pullRes = parsed;
             remote = extractRemoteState(parsed);
           }
         }
-      } catch {}
+      } catch (e) {
+        if (e && e.message && /密碼|token|驗證|auth|unauthorized/i.test(e.message)) throw e;
+      }
 
       // 2) Fallback to POST action: "sync" WITH full state payload so GAS never complains "缺少 state 資料"
       if (!remote) {
@@ -1517,6 +1562,19 @@ document.getElementById("toggleTokenVisBtn").addEventListener("click", () => {
   const isPwd = inp.type === "password";
   inp.type = isPwd ? "text" : "password";
   btn.textContent = isPwd ? "🙈 隱藏" : "👁 顯示";
+});
+
+["gasUrlInput", "gasProfileInput", "gasTokenInput", "gasDeviceNameInput"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener("input", () => {
+      deviceSyncCfg.gasUrl = document.getElementById("gasUrlInput").value.trim() || DEFAULT_GAS_URL;
+      deviceSyncCfg.profileId = document.getElementById("gasProfileInput").value.trim() || "default";
+      deviceSyncCfg.token = String(document.getElementById("gasTokenInput").value || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+      deviceSyncCfg.deviceName = document.getElementById("gasDeviceNameInput").value.trim() || detectDefaultDeviceName();
+      saveDeviceSyncConfig();
+    });
+  }
 });
 
 document.getElementById("saveSyncCfgBtn").addEventListener("click", () => {
