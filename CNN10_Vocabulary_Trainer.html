@@ -680,7 +680,7 @@ function appendSyncLog(msg) {
   const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
   const lines = box.textContent ? box.textContent.split("\n") : [];
   lines.push(`[${now}] ${msg}`);
-  if (lines.length > 30) lines.splice(0, lines.length - 30);
+  if (lines.length > 40) lines.splice(0, lines.length - 40);
   box.textContent = lines.join("\n");
   box.scrollTop = box.scrollHeight;
 }
@@ -867,7 +867,7 @@ function scheduleAutoPush() {
   setSyncBadge("syncing", "☁️ 待同步變更...");
   autoPushTimer = setTimeout(() => {
     syncBidirectional({ silent: true, mode: "bidirectional" });
-  }, 1800);
+  }, 1500);
 }
 
 // Google Apps Script Bidirectional Cloud Sync
@@ -899,14 +899,34 @@ async function callGasApi(payload) {
 }
 
 function extractRemoteState(resData) {
-  if (!resData) return null;
-  const src = resData.data || resData.state || resData;
-  if (!src || typeof src !== "object") return null;
-  return {
-    episodes: Array.isArray(src.episodes) ? src.episodes : [],
-    srsMap: (src.srsMap && typeof src.srsMap === "object") ? src.srsMap : {},
-    meta: (src.meta && typeof src.meta === "object") ? src.meta : null
-  };
+  if (!resData || typeof resData !== "object") return null;
+  const candidates = [resData.data, resData.state, resData.result, resData.payload, resData];
+  for (const src of candidates) {
+    if (!src || typeof src !== "object") continue;
+    const hasEp = Array.isArray(src.episodes);
+    const hasSrs = src.srsMap && typeof src.srsMap === "object";
+    const hasMeta = src.meta && typeof src.meta === "object";
+    if (hasEp || hasSrs || hasMeta) {
+      return {
+        episodes: hasEp ? src.episodes : [],
+        srsMap: hasSrs ? src.srsMap : {},
+        meta: hasMeta ? src.meta : null
+      };
+    }
+  }
+  return null;
+}
+
+function refreshAllViews() {
+  populateEpisodeSelects();
+  updateStats();
+  buildStudyQueue();
+  if (document.getElementById("tab-library")?.classList.contains("active")) {
+    renderLibrary();
+  }
+  if (document.getElementById("tab-quiz")?.classList.contains("active")) {
+    nextQuiz();
+  }
 }
 
 async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}) {
@@ -929,32 +949,36 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
     if (mode === "pull") {
       const pullRes = await callGasApi({
         action: "pull",
+        mode: "pull",
         profileId,
         token,
         deviceName,
         clientSavedAt: meta.savedAt || 0
       });
       const remote = extractRemoteState(pullRes);
+      const remoteSrsCount = remote ? Object.keys(remote.srsMap || {}).length : 0;
+      const remoteEpCount = remote ? (remote.episodes || []).length : 0;
+
       if (remote) {
         episodes = mergeEpisodes(episodes, remote.episodes);
         srsMap = mergeSrsMaps(srsMap, remote.srsMap);
         meta = mergeMeta(meta, remote.meta);
         saveState(false, false);
-        populateEpisodeSelects();
-        updateStats();
-        buildStudyQueue();
-        renderLibrary();
+        refreshAllViews();
       }
       deviceSyncCfg.lastSyncedAt = Date.now();
       saveDeviceSyncConfig();
       setSyncBadge("ok", "☁️ 已拉取合併");
-      appendSyncLog(`拉取成功 (${deviceName} ← 雲端 [${profileId}])，目前共 ${allItems().length} 筆。`);
+      appendSyncLog(
+        `拉取成功 [${profileId}]（雲端 ${remoteEpCount} 集 / ${remoteSrsCount} 筆 SRS）→ 本機現有 ${allItems().length} 詞、${Object.keys(srsMap).length} 筆 SRS。`
+      );
       if (!silent) showToast("✅ 已從雲端拉取並合併最新進度！");
     } else if (mode === "push") {
       meta.savedAt = Date.now();
       saveState(false, false);
-      await callGasApi({
+      const pushRes = await callGasApi({
         action: "push",
+        mode: "push",
         profileId,
         token,
         deviceName,
@@ -963,21 +987,43 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
       deviceSyncCfg.lastSyncedAt = Date.now();
       saveDeviceSyncConfig();
       setSyncBadge("ok", "☁️ 已推送雲端");
-      appendSyncLog(`強制推送成功 (${deviceName} → 雲端 [${profileId}])，共 ${allItems().length} 筆。`);
+      appendSyncLog(
+        `強制推送成功 [${profileId}]（${deviceName} → 雲端）：${allItems().length} 詞、${Object.keys(srsMap).length} 筆 SRS` +
+        (pushRes?.updatedAt ? `（雲端時間戳 ${pushRes.updatedAt}）` : "。")
+      );
       if (!silent) showToast("✅ 已將本機完整進度推送至雲端！");
     } else {
-      const pullRes = await callGasApi({
-        action: "sync",
+      // True two-way merge:
+      // 1) Pull latest remote state first
+      let pullRes = await callGasApi({
+        action: "pull",
+        mode: "pull",
         profileId,
         token,
         deviceName,
-        state: { episodes, srsMap, meta }
+        clientSavedAt: meta.savedAt || 0
       });
+      let remote = extractRemoteState(pullRes);
 
-      const remote = extractRemoteState(pullRes);
+      // Fallback to action: "sync" if GAS didn't return state on "pull"
+      if (!remote) {
+        pullRes = await callGasApi({
+          action: "sync",
+          mode: "sync",
+          profileId,
+          token,
+          deviceName,
+          state: { episodes, srsMap, meta }
+        });
+        remote = extractRemoteState(pullRes);
+      }
+
       const beforeItemCount = allItems().length;
       const beforeSrsCount = Object.keys(srsMap).length;
+      const remoteSrsCount = remote ? Object.keys(remote.srsMap || {}).length : 0;
+      const remoteEpCount = remote ? (remote.episodes || []).length : 0;
 
+      // 2) Merge remote into local
       if (remote) {
         episodes = mergeEpisodes(episodes, remote.episodes);
         srsMap = mergeSrsMaps(srsMap, remote.srsMap);
@@ -987,29 +1033,33 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
       const afterItemCount = allItems().length;
       const afterSrsCount = Object.keys(srsMap).length;
 
-      if (pullRes && !pullRes.mergedSaved) {
-        await callGasApi({
-          action: "push",
-          profileId,
-          token,
-          deviceName,
-          state: { episodes, srsMap, meta }
-        });
-      }
-
+      // 3) Save merged state locally and push merged state back to cloud
       saveState(false, false);
-      populateEpisodeSelects();
-      updateStats();
-      buildStudyQueue();
-      renderLibrary();
+      const pushRes = await callGasApi({
+        action: "push",
+        mode: "push",
+        profileId,
+        token,
+        deviceName,
+        state: { episodes, srsMap, meta }
+      });
 
+      refreshAllViews();
       deviceSyncCfg.lastSyncedAt = Date.now();
       saveDeviceSyncConfig();
       setSyncBadge("ok", "☁️ 雲端已同步");
-      appendSyncLog(
-        `雙向同步完成 [${profileId}]：單字 ${beforeItemCount}→${afterItemCount} 筆，記憶紀錄 ${beforeSrsCount}→${afterSrsCount} 筆。`
-      );
-      if (!silent) showToast(`☁️ 雙向同步完成！共 ${afterItemCount} 筆詞彙`);
+
+      if (!remote || (remoteEpCount === 0 && remoteSrsCount === 0)) {
+        appendSyncLog(
+          `⚠️ 雙向同步完成 [${profileId}]，但雲端目前回傳無既有資料（已推送本機 ${afterItemCount} 詞 / ${afterSrsCount} 筆 SRS）。若另一裝置仍無變化，請確認 Apps Script 是否確實將資料存入 Google Sheet 或 PropertiesService。`
+        );
+      } else {
+        appendSyncLog(
+          `雙向同步完成 [${profileId}]（雲端 ${remoteEpCount} 集 / ${remoteSrsCount} 筆 SRS）：單字 ${beforeItemCount}→${afterItemCount}，SRS ${beforeSrsCount}→${afterSrsCount}` +
+          (pushRes?.saved ? "（已寫回雲端）" : "。")
+        );
+      }
+      if (!silent) showToast(`☁️ 雙向同步完成！共 ${afterItemCount} 筆詞彙、${afterSrsCount} 筆進度`);
     }
   } catch (err) {
     console.error("Cloud sync error:", err);
@@ -1398,10 +1448,7 @@ function addImportedEpisode(date, title, items) {
   };
   episodes = mergeEpisodes(episodes, [newEp]);
   saveState(true, true);
-  populateEpisodeSelects();
-  updateStats();
-  buildStudyQueue();
-  renderLibrary();
+  refreshAllViews();
   showToast(`已成功匯入 ${items.length} 筆單字！`);
 }
 
@@ -1497,10 +1544,7 @@ document.getElementById("importFileInput").addEventListener("change", async (e) 
       const arr = Array.isArray(data) ? data : (data.episodes || []);
       episodes = mergeEpisodes(episodes, arr);
       saveState(true, true);
-      populateEpisodeSelects();
-      updateStats();
-      buildStudyQueue();
-      renderLibrary();
+      refreshAllViews();
       showToast("已從 JSON 檔更新詞庫！");
     } catch {
       showToast("JSON 格式錯誤");
@@ -1527,14 +1571,12 @@ function exportSelfContainedHtml() {
   meta.savedAt = Date.now();
   saveState(false, false);
   const clone = document.documentElement.cloneNode(true);
-  // Embed ONLY episodes, srsMap, and meta — NEVER embed device-local sync settings!
   const stateEl = clone.querySelector("#cnn10-embedded-state");
   if (stateEl) stateEl.textContent = JSON.stringify({ episodes, srsMap, meta });
   ["#studyContainer", "#quizContainer", "#libList"].forEach(sel => {
     const el = clone.querySelector(sel);
     if (el) el.innerHTML = "";
   });
-  // Clear any device-specific input values in exported HTML snapshot
   ["#gasUrlInput", "#gasProfileInput", "#gasTokenInput", "#gasDeviceNameInput"].forEach(sel => {
     const inp = clone.querySelector(sel);
     if (inp) inp.removeAttribute("value");
@@ -1575,10 +1617,7 @@ document.getElementById("restoreProgressInput").addEventListener("change", async
     if (data.srsMap) srsMap = mergeSrsMaps(srsMap, data.srsMap);
     if (data.meta) meta = mergeMeta(meta, data.meta);
     saveState(true, true);
-    populateEpisodeSelects();
-    updateStats();
-    buildStudyQueue();
-    renderLibrary();
+    refreshAllViews();
     showToast("學習進度已還原並合併！");
   } catch {
     showToast("無法讀取備份檔");
@@ -1591,8 +1630,7 @@ document.getElementById("resetProgressBtn").addEventListener("click", () => {
   srsMap = {};
   meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: todayStr(), savedAt: Date.now() };
   saveState(true, true);
-  updateStats();
-  buildStudyQueue();
+  refreshAllViews();
   showToast("學習進度已重置");
 });
 
@@ -1622,9 +1660,7 @@ async function tryLoadExternalData() {
       if (Array.isArray(ext)) {
         episodes = mergeEpisodes(episodes, ext);
         saveState(false, false);
-        populateEpisodeSelects();
-        updateStats();
-        buildStudyQueue();
+        refreshAllViews();
       }
     }
   } catch {}
@@ -1633,9 +1669,7 @@ async function tryLoadExternalData() {
 // Boot Sequence
 loadDeviceSyncConfig();
 loadState();
-populateEpisodeSelects();
-updateStats();
-buildStudyQueue();
+refreshAllViews();
 tryLoadExternalData();
 
 if (deviceSyncCfg.autoPull && deviceSyncCfg.gasUrl) {
