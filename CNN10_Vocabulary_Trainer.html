@@ -106,7 +106,7 @@
     align-items: center;
     margin-bottom: 16px;
   }
-  select, input[type="text"], textarea {
+  select, input[type="text"], input[type="url"], input[type="password"], textarea {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
@@ -132,11 +132,40 @@
   }
   .btn:hover { border-color: var(--primary); }
   .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary { background: var(--primary); color: #082f49; border-color: var(--primary); }
   .btn-green { background: rgba(52,211,153,0.16); color: var(--green); border-color: rgba(52,211,153,0.45); }
   .btn-amber { background: rgba(251,191,36,0.16); color: var(--amber); border-color: rgba(251,191,36,0.45); }
   .btn-rose { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.45); }
   .btn-purple { background: rgba(167,139,250,0.16); color: var(--purple); border-color: rgba(167,139,250,0.45); }
+
+  /* Cloud Sync Bar & Status */
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+  }
+  .sync-pill.ok .sync-dot { background: var(--green); }
+  .sync-pill.ok { border-color: rgba(52,211,153,0.4); color: var(--green); }
+  .sync-pill.syncing .sync-dot { background: var(--amber); animation: pulse 1s infinite; }
+  .sync-pill.syncing { border-color: rgba(251,191,36,0.45); color: var(--amber); }
+  .sync-pill.err .sync-dot { background: var(--rose); }
+  .sync-pill.err { border-color: rgba(251,113,133,0.45); color: var(--rose); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
   /* Flashcard */
   .flashcard-wrap {
@@ -309,6 +338,37 @@
   }
   .card-panel h3 { margin-top: 0; font-size: 1.05rem; }
   .hint { color: var(--muted); font-size: 0.84rem; }
+  .field-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; display: block; font-weight: 600; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .sync-log {
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin-top: 10px;
+  }
   .toast {
     position: fixed;
     bottom: 20px;
@@ -346,7 +406,7 @@
     .tabs::-webkit-scrollbar { display: none; }
     .tab-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 0.86rem; }
     .controls-row select, .controls-row input[type="text"] { width: 100%; font-size: 16px; min-height: 44px; }
-    textarea { font-size: 16px; }
+    input[type="url"], input[type="password"], textarea { font-size: 16px; }
     .btn, .srs-btn, .quiz-opt { min-height: 46px; }
     .flashcard-wrap { padding: 16px; min-height: 280px; }
     .word-en { font-size: 1.45rem; }
@@ -359,9 +419,13 @@
   <header>
     <div class="brand">
       <h1>📺 CNN10 高效記憶單字庫</h1>
-      <p>SM-2 間隔重複 × 主動回憶 × 詞源典故 × 可擴充日期連動</p>
+      <p>SM-2 間隔重複 × 主動回憶 × 詞源典故 × 雲端雙向同步</p>
     </div>
     <div class="badges">
+      <button class="sync-pill" id="headerSyncPill" title="點擊立即與 Google Apps Script 雙向同步">
+        <span class="sync-dot"></span>
+        <span id="headerSyncText">☁️ 雲端待機中</span>
+      </button>
       <span class="badge badge-date" id="streakBadge">🔥 連續學習 0 天</span>
       <span class="badge" id="todayBadge">今日已完成 0 張</span>
       <button class="btn btn-primary" id="quickSaveHtmlBtn" style="padding:5px 10px; font-size:0.78rem; min-height:34px;">💾 存成含進度HTML</button>
@@ -391,7 +455,7 @@
     <button class="tab-btn active" data-tab="study">🧠 間隔重複記憶</button>
     <button class="tab-btn" data-tab="quiz">✍️ 主動回憶測驗</button>
     <button class="tab-btn" data-tab="library">📚 詞庫與修正總覽</button>
-    <button class="tab-btn" data-tab="sync">📥 更新新日期檔案 / 備份</button>
+    <button class="tab-btn" data-tab="sync">☁️ 雲端同步 / 匯入與備份</button>
   </nav>
 
   <!-- Tab 1: SRS Flashcards -->
@@ -442,6 +506,63 @@
 
   <!-- Tab 4: Sync & Import -->
   <section id="tab-sync" class="panel">
+    <!-- Cloud Bidirectional Sync Card -->
+    <div class="card-panel" style="margin-bottom:16px; border-color: rgba(56,189,248,0.45);">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0;">☁️ Google Apps Script 跨裝置雲端雙向同步</h3>
+        <span class="badge badge-date" id="lastSyncBadge">尚未同步</span>
+      </div>
+      <p class="hint" style="margin-top:0;">
+        透過您的 Google Apps Script Web App 作為雲端中繼，在 Mac、Windows 與 iPhone 之間自動合併詞庫與 SM-2 記憶進度。
+        <strong>同步連線設定僅獨立儲存在目前裝置的瀏覽器本機（不會寫入匯出 HTML 或上傳雲端覆蓋其他裝置設定）</strong>，同時完整保留本機 <code>localStorage</code> 離線備份。
+      </p>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div style="display:grid; gap:10px;">
+          <div>
+            <label class="field-label" for="gasUrlInput">Apps Script Web App 網址（本機獨立設定）</label>
+            <input type="url" id="gasUrlInput" style="width:100%;" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <label class="field-label" for="gasProfileInput">同步空間 / Profile ID</label>
+              <input type="text" id="gasProfileInput" style="width:100%;" placeholder="default" />
+            </div>
+            <div>
+              <label class="field-label" for="gasTokenInput">選填驗證金鑰 (Token)</label>
+              <input type="password" id="gasTokenInput" style="width:100%;" placeholder="若 GAS 未設可留空" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="gasDeviceNameInput">本機裝置識別名稱（僅供本機紀錄顯示）</label>
+            <input type="text" id="gasDeviceNameInput" style="width:100%;" placeholder="例如：MacBook / iPhone / 公司筆電" />
+          </div>
+        </div>
+
+        <div style="display:grid; gap:10px; align-content:start;">
+          <label class="toggle-row">
+            <span>🔄 開啟網頁時自動從雲端拉取並雙向合併</span>
+            <input type="checkbox" id="gasAutoPullChk" checked />
+          </label>
+          <label class="toggle-row">
+            <span>⚡ 每次複習評分 / 新增單字後自動背景推送</span>
+            <input type="checkbox" id="gasAutoPushChk" checked />
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <button class="btn btn-primary" id="saveSyncCfgBtn">💾 儲存本機同步設定</button>
+            <button class="btn" id="resetDefaultGasUrlBtn" title="還原為預設 Apps Script 網址">↩ 還原預設網址</button>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px;">
+            <button class="btn btn-green" id="syncNowBtn">🔄 立即雙向同步</button>
+            <button class="btn" id="pullOnlyBtn">⬇ 僅拉取合併</button>
+            <button class="btn btn-amber" id="pushOnlyBtn">⬆ 強制推送覆蓋</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sync-log" id="syncLogBox">[系統就緒] 已載入本機 localStorage 快取，準備進行雲端同步。</div>
+    </div>
+
     <div class="grid-2">
       <div class="card-panel">
         <h3>📥 新增其他日期的 CNN10 筆記</h3>
@@ -449,7 +570,7 @@
           當您看完新的一集 CNN10，只要把 Google Docs 的筆記直接複製貼上（或上傳 <code>.txt</code> / <code>.json</code>），系統會自動解析並合併進目前詞庫，<strong>完全保留舊單字的記憶進度</strong>！
         </p>
         <div style="display:grid; gap:10px; margin-top:12px;">
-          <input type="text" id="importDate" placeholder="影片日期，例如 2026-12-10" />
+          <input type="text" id="importDate" placeholder="影片日期，例如 2026-12-11" />
           <input type="text" id="importTitle" placeholder="影片標題，例如 How AI is changing..." />
           <textarea id="importText" rows="8" placeholder="貼上您的單字筆記（每行一筆，支援「英文 中文」或「英文 = 中文」或上傳檔案）..."></textarea>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -463,12 +584,12 @@
       </div>
 
       <div class="card-panel">
-        <h3>💾 學習進度備份與連動檔</h3>
+        <h3>💾 本機離線備份與連動檔</h3>
         <p class="hint">
-          您的學習進度會自動儲存在目前瀏覽器中。若要跨裝置同步，或將最新新增的日期打包成外部資料檔（<code>cnn10_data.json</code>），請使用下方功能：
+          除了 Google Apps Script 雲端同步外，您的所有詞庫與學習進度皆會即時寫入本機瀏覽器 <code>localStorage</code> 作為雙重保險，也可隨時匯出檔案離線保存：
         </p>
         <div style="display:grid; gap:10px; margin-top:14px;">
-          <button class="btn btn-primary" id="exportSelfHtmlBtn">💾 下載「含當前進度」的全新 HTML（跨裝置帶著走）</button>
+          <button class="btn btn-primary" id="exportSelfHtmlBtn">💾 下載「含當前進度」的全新 HTML（純資料快照）</button>
           <button class="btn btn-green" id="exportProgressBtn">⬇ 匯出完整詞庫＋學習進度 (.json)</button>
           <label class="btn" style="text-align:center;">
             ⬆ 還原 / 匯入進度備份 (.json)
@@ -478,9 +599,9 @@
           <button class="btn btn-rose" id="resetProgressBtn">🗑 重置所有學習進度</button>
         </div>
         <div class="detail-box" style="margin-top:16px;">
-          <div class="detail-title">💡 Google Drive 資料夾連動小技巧</div>
+          <div class="detail-title">💡 跨裝置同步衝突解決邏輯</div>
           <div class="hint">
-            由於瀏覽器安全限制，直接雙擊開啟本地 HTML 無法自動掃描資料夾內的 Word/Google Docs 檔。只要您將新整理的筆記貼入左側框中，或將資料夾內的 <code>cnn10_data.json</code> 更新後匯入，就能無縫持續累積！
+            雙向同步時會自動比對兩端資料：(1) <strong>詞庫集數與單字</strong>以聯集（Union）合併，不遺漏任何一集；(2) <strong>每張卡片的 SRS 記憶進度</strong>會依最新複習時間（<code>updatedAt</code>）或較高熟練度自動擇優合併，確保手機與電腦進度完美銜接。
           </div>
         </div>
       </div>
@@ -504,20 +625,73 @@ const BUILTIN_EPISODES = EMBEDDED.episodes || [];
 const BUILTIN_SRS = EMBEDDED.srsMap || {};
 const BUILTIN_META = EMBEDDED.meta || {};
 
+// LocalStorage Keys: Data Backup (Synced) vs Device-Local Sync Config (Never Synced / Never Embedded)
 const STORAGE_KEY_EPISODES = "cnn10_episodes_v1";
 const STORAGE_KEY_SRS = "cnn10_srs_v1";
 const STORAGE_KEY_META = "cnn10_meta_v1";
+const STORAGE_KEY_DEVICE_SYNC_CFG = "cnn10_device_sync_config_v1";
+
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzlPyYUU5j1jcpTAhPHDRFQq02zQDPKYGpyvBVnMCLnm08354U3U7OqsRHT_q7SWug/exec";
 
 let episodes = [];
 let srsMap = {};
 let meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: 0 };
+let deviceSyncCfg = {
+  gasUrl: DEFAULT_GAS_URL,
+  profileId: "default",
+  token: "",
+  deviceName: detectDefaultDeviceName(),
+  autoPull: true,
+  autoPush: true,
+  lastSyncedAt: 0
+};
+
 let studyQueue = [];
 let studyIdx = 0;
 let currentQuizItem = null;
+let syncInFlight = false;
+let autoPushTimer = null;
+
+function detectDefaultDeviceName() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+  if (/Windows/i.test(ua)) return "Windows PC";
+  if (/Android/i.test(ua)) return "Android";
+  return "Web Browser";
+}
 
 function todayStr() {
   const d = new Date();
   return d.toISOString().slice(0, 10);
+}
+
+function formatTime(ts) {
+  if (!ts) return "尚未同步";
+  const d = new Date(Number(ts));
+  if (isNaN(d.getTime())) return "尚未同步";
+  return d.toLocaleString("zh-TW", { hour12: false });
+}
+
+function appendSyncLog(msg) {
+  const box = document.getElementById("syncLogBox");
+  if (!box) return;
+  const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  const lines = box.textContent ? box.textContent.split("\n") : [];
+  lines.push(`[${now}] ${msg}`);
+  if (lines.length > 30) lines.splice(0, lines.length - 30);
+  box.textContent = lines.join("\n");
+  box.scrollTop = box.scrollHeight;
+}
+
+function setSyncBadge(state, text) {
+  const pill = document.getElementById("headerSyncPill");
+  const label = document.getElementById("headerSyncText");
+  if (!pill || !label) return;
+  pill.classList.remove("ok", "syncing", "err");
+  if (state) pill.classList.add(state);
+  label.textContent = text;
 }
 
 function showToast(msg) {
@@ -525,7 +699,50 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+
+// Device-Local Sync Settings (Strictly isolated to current device's localStorage)
+function loadDeviceSyncConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_DEVICE_SYNC_CFG);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      deviceSyncCfg = Object.assign({}, deviceSyncCfg, parsed);
+    }
+  } catch {}
+  if (!deviceSyncCfg.gasUrl) deviceSyncCfg.gasUrl = DEFAULT_GAS_URL;
+  if (!deviceSyncCfg.profileId) deviceSyncCfg.profileId = "default";
+  if (!deviceSyncCfg.deviceName) deviceSyncCfg.deviceName = detectDefaultDeviceName();
+  saveDeviceSyncConfig();
+  renderDeviceSyncConfigUI();
+}
+
+function saveDeviceSyncConfig() {
+  try {
+    localStorage.setItem(STORAGE_KEY_DEVICE_SYNC_CFG, JSON.stringify(deviceSyncCfg));
+  } catch {}
+  const lastBadge = document.getElementById("lastSyncBadge");
+  if (lastBadge) {
+    lastBadge.textContent = deviceSyncCfg.lastSyncedAt
+      ? `上次同步：${formatTime(deviceSyncCfg.lastSyncedAt)}`
+      : "尚未同步";
+  }
+}
+
+function renderDeviceSyncConfigUI() {
+  const urlEl = document.getElementById("gasUrlInput");
+  const profEl = document.getElementById("gasProfileInput");
+  const tokEl = document.getElementById("gasTokenInput");
+  const devEl = document.getElementById("gasDeviceNameInput");
+  const pullEl = document.getElementById("gasAutoPullChk");
+  const pushEl = document.getElementById("gasAutoPushChk");
+  if (urlEl) urlEl.value = deviceSyncCfg.gasUrl || DEFAULT_GAS_URL;
+  if (profEl) profEl.value = deviceSyncCfg.profileId || "default";
+  if (tokEl) tokEl.value = deviceSyncCfg.token || "";
+  if (devEl) devEl.value = deviceSyncCfg.deviceName || "";
+  if (pullEl) pullEl.checked = Boolean(deviceSyncCfg.autoPull);
+  if (pushEl) pushEl.checked = Boolean(deviceSyncCfg.autoPush);
 }
 
 function loadState() {
@@ -551,11 +768,11 @@ function loadState() {
 
   if (useEmbedded) {
     episodes = mergeEpisodes(BUILTIN_EPISODES, localEp || []);
-    srsMap = Object.assign({}, BUILTIN_SRS);
+    srsMap = mergeSrsMaps(BUILTIN_SRS, localSrs || {});
     meta = Object.assign({ streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: embeddedSavedAt }, BUILTIN_META);
   } else {
     episodes = localEp ? mergeEpisodes(BUILTIN_EPISODES, localEp) : structuredClone(BUILTIN_EPISODES);
-    srsMap = localSrs || Object.assign({}, BUILTIN_SRS);
+    srsMap = mergeSrsMaps(BUILTIN_SRS, localSrs || {});
     meta = Object.assign({ streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: 0 }, localMeta);
   }
 
@@ -564,21 +781,28 @@ function loadState() {
     meta.todayDate = t;
     meta.todayCount = 0;
   }
-  saveState(false);
+  saveState(false, false);
 }
 
 function mergeEpisodes(base, extra) {
   const map = new Map();
-  for (const ep of base) map.set(ep.id, structuredClone(ep));
-  for (const ep of extra) {
+  for (const ep of (base || [])) {
+    if (ep && ep.id) map.set(ep.id, structuredClone(ep));
+  }
+  for (const ep of (extra || [])) {
+    if (!ep || !ep.id) continue;
     if (!map.has(ep.id)) {
       map.set(ep.id, structuredClone(ep));
     } else {
       const target = map.get(ep.id);
-      const seen = new Set(target.items.map(i => i.en.toLowerCase()));
+      if (ep.title && (!target.title || target.title.startsWith("CNN10 "))) {
+        target.title = ep.title;
+      }
+      const seen = new Set((target.items || []).map(i => (i.en || "").toLowerCase()));
       for (const item of ep.items || []) {
-        if (!seen.has((item.en || "").toLowerCase())) {
-          target.items.push(item);
+        if (item && item.en && !seen.has(item.en.toLowerCase())) {
+          target.items.push(structuredClone(item));
+          seen.add(item.en.toLowerCase());
         }
       }
     }
@@ -586,11 +810,215 @@ function mergeEpisodes(base, extra) {
   return Array.from(map.values()).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 }
 
-function saveState(bumpTimestamp = true) {
+function mergeSrsMaps(localMap, remoteMap) {
+  const merged = structuredClone(localMap || {});
+  const allIds = new Set([...Object.keys(merged), ...Object.keys(remoteMap || {})]);
+  for (const id of allIds) {
+    const a = merged[id];
+    const b = remoteMap ? remoteMap[id] : null;
+    if (!a && b) {
+      merged[id] = structuredClone(b);
+    } else if (a && b) {
+      const ta = Number(a.updatedAt || 0);
+      const tb = Number(b.updatedAt || 0);
+      if (tb > ta) {
+        merged[id] = structuredClone(b);
+      } else if (tb === ta) {
+        if ((b.reps || 0) > (a.reps || 0) || (b.interval || 0) > (a.interval || 0)) {
+          merged[id] = structuredClone(b);
+        }
+      }
+    }
+  }
+  return merged;
+}
+
+function mergeMeta(localM, remoteM) {
+  if (!remoteM) return structuredClone(localM);
+  const t = todayStr();
+  const localToday = localM.todayDate === t ? Number(localM.todayCount || 0) : 0;
+  const remoteToday = remoteM.todayDate === t ? Number(remoteM.todayCount || 0) : 0;
+  const lastStudyDate = [localM.lastStudyDate, remoteM.lastStudyDate].filter(Boolean).sort().pop() || null;
+  return {
+    streak: Math.max(Number(localM.streak || 0), Number(remoteM.streak || 0)),
+    lastStudyDate,
+    todayCount: Math.max(localToday, remoteToday),
+    todayDate: t,
+    savedAt: Math.max(Number(localM.savedAt || 0), Number(remoteM.savedAt || 0))
+  };
+}
+
+function saveState(bumpTimestamp = true, triggerCloudPush = true) {
   if (bumpTimestamp) meta.savedAt = Date.now();
-  localStorage.setItem(STORAGE_KEY_EPISODES, JSON.stringify(episodes));
-  localStorage.setItem(STORAGE_KEY_SRS, JSON.stringify(srsMap));
-  localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+  try {
+    localStorage.setItem(STORAGE_KEY_EPISODES, JSON.stringify(episodes));
+    localStorage.setItem(STORAGE_KEY_SRS, JSON.stringify(srsMap));
+    localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+  } catch (e) {
+    console.warn("localStorage 寫入失敗:", e);
+  }
+  if (triggerCloudPush && deviceSyncCfg.autoPush && deviceSyncCfg.gasUrl) {
+    scheduleAutoPush();
+  }
+}
+
+function scheduleAutoPush() {
+  clearTimeout(autoPushTimer);
+  setSyncBadge("syncing", "☁️ 待同步變更...");
+  autoPushTimer = setTimeout(() => {
+    syncBidirectional({ silent: true, mode: "bidirectional" });
+  }, 1800);
+}
+
+// Google Apps Script Bidirectional Cloud Sync
+async function callGasApi(payload) {
+  const url = (deviceSyncCfg.gasUrl || "").trim();
+  if (!url) throw new Error("尚未設定 Apps Script 網址");
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    redirect: "follow"
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP 錯誤 (${res.status})`);
+  }
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("回傳格式非 JSON，請確認 GAS 部署權限為「所有人」且已正確部署新版程式碼");
+  }
+  if (data && data.ok === false) {
+    throw new Error(data.error || "Apps Script 回報同步失敗");
+  }
+  return data;
+}
+
+function extractRemoteState(resData) {
+  if (!resData) return null;
+  const src = resData.data || resData.state || resData;
+  if (!src || typeof src !== "object") return null;
+  return {
+    episodes: Array.isArray(src.episodes) ? src.episodes : [],
+    srsMap: (src.srsMap && typeof src.srsMap === "object") ? src.srsMap : {},
+    meta: (src.meta && typeof src.meta === "object") ? src.meta : null
+  };
+}
+
+async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}) {
+  if (syncInFlight) return;
+  const url = (deviceSyncCfg.gasUrl || "").trim();
+  if (!url) {
+    setSyncBadge("err", "☁️ 未設定網址");
+    if (!silent) showToast("請先在「雲端同步」分頁填入 Apps Script 網址");
+    return;
+  }
+
+  syncInFlight = true;
+  setSyncBadge("syncing", mode === "pull" ? "☁️ 雲端拉取中..." : mode === "push" ? "☁️ 雲端上傳中..." : "☁️ 雙向同步中...");
+
+  try {
+    const profileId = (deviceSyncCfg.profileId || "default").trim();
+    const token = (deviceSyncCfg.token || "").trim();
+    const deviceName = (deviceSyncCfg.deviceName || detectDefaultDeviceName()).trim();
+
+    if (mode === "pull") {
+      const pullRes = await callGasApi({
+        action: "pull",
+        profileId,
+        token,
+        deviceName,
+        clientSavedAt: meta.savedAt || 0
+      });
+      const remote = extractRemoteState(pullRes);
+      if (remote) {
+        episodes = mergeEpisodes(episodes, remote.episodes);
+        srsMap = mergeSrsMaps(srsMap, remote.srsMap);
+        meta = mergeMeta(meta, remote.meta);
+        saveState(false, false);
+        populateEpisodeSelects();
+        updateStats();
+        buildStudyQueue();
+        renderLibrary();
+      }
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      setSyncBadge("ok", "☁️ 已拉取合併");
+      appendSyncLog(`拉取成功 (${deviceName} ← 雲端 [${profileId}])，目前共 ${allItems().length} 筆。`);
+      if (!silent) showToast("✅ 已從雲端拉取並合併最新進度！");
+    } else if (mode === "push") {
+      meta.savedAt = Date.now();
+      saveState(false, false);
+      await callGasApi({
+        action: "push",
+        profileId,
+        token,
+        deviceName,
+        state: { episodes, srsMap, meta }
+      });
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      setSyncBadge("ok", "☁️ 已推送雲端");
+      appendSyncLog(`強制推送成功 (${deviceName} → 雲端 [${profileId}])，共 ${allItems().length} 筆。`);
+      if (!silent) showToast("✅ 已將本機完整進度推送至雲端！");
+    } else {
+      const pullRes = await callGasApi({
+        action: "sync",
+        profileId,
+        token,
+        deviceName,
+        state: { episodes, srsMap, meta }
+      });
+
+      const remote = extractRemoteState(pullRes);
+      const beforeItemCount = allItems().length;
+      const beforeSrsCount = Object.keys(srsMap).length;
+
+      if (remote) {
+        episodes = mergeEpisodes(episodes, remote.episodes);
+        srsMap = mergeSrsMaps(srsMap, remote.srsMap);
+        meta = mergeMeta(meta, remote.meta);
+      }
+
+      const afterItemCount = allItems().length;
+      const afterSrsCount = Object.keys(srsMap).length;
+
+      if (pullRes && !pullRes.mergedSaved) {
+        await callGasApi({
+          action: "push",
+          profileId,
+          token,
+          deviceName,
+          state: { episodes, srsMap, meta }
+        });
+      }
+
+      saveState(false, false);
+      populateEpisodeSelects();
+      updateStats();
+      buildStudyQueue();
+      renderLibrary();
+
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      setSyncBadge("ok", "☁️ 雲端已同步");
+      appendSyncLog(
+        `雙向同步完成 [${profileId}]：單字 ${beforeItemCount}→${afterItemCount} 筆，記憶紀錄 ${beforeSrsCount}→${afterSrsCount} 筆。`
+      );
+      if (!silent) showToast(`☁️ 雙向同步完成！共 ${afterItemCount} 筆詞彙`);
+    }
+  } catch (err) {
+    console.error("Cloud sync error:", err);
+    setSyncBadge("err", "☁️ 同步失敗(已存本機)");
+    appendSyncLog(`同步失敗：${err.message}（資料已安全保留於本機 localStorage）`);
+    if (!silent) showToast(`⚠️ 雲端同步失敗：${err.message}`);
+  } finally {
+    syncInFlight = false;
+  }
 }
 
 function allItems() {
@@ -604,7 +1032,7 @@ function allItems() {
 }
 
 function getSRS(id) {
-  return srsMap[id] || { reps: 0, interval: 0, ease: 2.5, nextReview: todayStr() };
+  return srsMap[id] || { reps: 0, interval: 0, ease: 2.5, nextReview: todayStr(), updatedAt: 0 };
 }
 
 function isDue(id) {
@@ -665,7 +1093,6 @@ function speak(text, rate = 0.95) {
 
 // SM-2 Algorithm
 function rateCard(id, quality) {
-  // quality: 1=Again, 2=Hard, 3=Good, 4=Easy
   const prev = getSRS(id);
   let { reps, interval, ease } = prev;
 
@@ -692,7 +1119,8 @@ function rateCard(id, quality) {
     reps,
     interval,
     ease: Number(ease.toFixed(2)),
-    nextReview: next.toISOString().slice(0, 10)
+    nextReview: next.toISOString().slice(0, 10),
+    updatedAt: Date.now()
   };
 
   const t = todayStr();
@@ -703,11 +1131,10 @@ function rateCard(id, quality) {
     meta.lastStudyDate = t;
   }
   meta.todayCount += 1;
-  saveState();
+  saveState(true, true);
   updateStats();
 
   if (quality === 1) {
-    // Re-queue near the end
     studyQueue.push(studyQueue[studyIdx]);
   }
   studyIdx++;
@@ -970,7 +1397,7 @@ function addImportedEpisode(date, title, items) {
     items
   };
   episodes = mergeEpisodes(episodes, [newEp]);
-  saveState();
+  saveState(true, true);
   populateEpisodeSelects();
   updateStats();
   buildStudyQueue();
@@ -997,6 +1424,40 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     if (target === "quiz" && !currentQuizItem) nextQuiz();
     if (target === "library") renderLibrary();
   });
+});
+
+document.getElementById("headerSyncPill").addEventListener("click", () => {
+  syncBidirectional({ silent: false, mode: "bidirectional" });
+});
+
+document.getElementById("saveSyncCfgBtn").addEventListener("click", () => {
+  deviceSyncCfg.gasUrl = document.getElementById("gasUrlInput").value.trim() || DEFAULT_GAS_URL;
+  deviceSyncCfg.profileId = document.getElementById("gasProfileInput").value.trim() || "default";
+  deviceSyncCfg.token = document.getElementById("gasTokenInput").value.trim();
+  deviceSyncCfg.deviceName = document.getElementById("gasDeviceNameInput").value.trim() || detectDefaultDeviceName();
+  deviceSyncCfg.autoPull = document.getElementById("gasAutoPullChk").checked;
+  deviceSyncCfg.autoPush = document.getElementById("gasAutoPushChk").checked;
+  saveDeviceSyncConfig();
+  appendSyncLog(`已儲存本機同步設定（裝置：${deviceSyncCfg.deviceName}，空間：${deviceSyncCfg.profileId}）。`);
+  showToast("✅ 本機同步設定已儲存（僅存於此裝置）");
+});
+
+document.getElementById("resetDefaultGasUrlBtn").addEventListener("click", () => {
+  document.getElementById("gasUrlInput").value = DEFAULT_GAS_URL;
+  deviceSyncCfg.gasUrl = DEFAULT_GAS_URL;
+  saveDeviceSyncConfig();
+  showToast("已還原為預設 Apps Script 網址");
+});
+
+document.getElementById("syncNowBtn").addEventListener("click", () => {
+  syncBidirectional({ silent: false, mode: "bidirectional" });
+});
+document.getElementById("pullOnlyBtn").addEventListener("click", () => {
+  syncBidirectional({ silent: false, mode: "pull" });
+});
+document.getElementById("pushOnlyBtn").addEventListener("click", () => {
+  if (!confirm("確定要用目前裝置的資料強制覆蓋雲端資料嗎？")) return;
+  syncBidirectional({ silent: false, mode: "push" });
 });
 
 document.getElementById("studyEpisodeFilter").addEventListener("change", buildStudyQueue);
@@ -1035,7 +1496,7 @@ document.getElementById("importFileInput").addEventListener("change", async (e) 
       const data = JSON.parse(text);
       const arr = Array.isArray(data) ? data : (data.episodes || []);
       episodes = mergeEpisodes(episodes, arr);
-      saveState();
+      saveState(true, true);
       populateEpisodeSelects();
       updateStats();
       buildStudyQueue();
@@ -1064,23 +1525,32 @@ function downloadJson(filename, obj) {
 
 function exportSelfContainedHtml() {
   meta.savedAt = Date.now();
-  saveState(false);
+  saveState(false, false);
   const clone = document.documentElement.cloneNode(true);
+  // Embed ONLY episodes, srsMap, and meta — NEVER embed device-local sync settings!
   const stateEl = clone.querySelector("#cnn10-embedded-state");
   if (stateEl) stateEl.textContent = JSON.stringify({ episodes, srsMap, meta });
   ["#studyContainer", "#quizContainer", "#libList"].forEach(sel => {
     const el = clone.querySelector(sel);
     if (el) el.innerHTML = "";
   });
+  // Clear any device-specific input values in exported HTML snapshot
+  ["#gasUrlInput", "#gasProfileInput", "#gasTokenInput", "#gasDeviceNameInput"].forEach(sel => {
+    const inp = clone.querySelector(sel);
+    if (inp) inp.removeAttribute("value");
+  });
+  const logBox = clone.querySelector("#syncLogBox");
+  if (logBox) logBox.textContent = "[系統就緒] 已載入本機 localStorage 快取，準備進行雲端同步。";
   const toast = clone.querySelector("#toast");
   if (toast) toast.style.display = "none";
+
   const htmlOut = "<!DOCTYPE html>\n" + clone.outerHTML;
   const blob = new Blob([htmlOut], { type: "text/html;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "CNN10_Vocabulary_Trainer.html";
   a.click();
-  showToast("已下載含最新進度的 HTML！可上傳覆蓋至 Google Drive");
+  showToast("已下載含最新進度的 HTML（本機同步設定已獨立隔離）");
 }
 
 document.getElementById("exportSelfHtmlBtn").addEventListener("click", exportSelfContainedHtml);
@@ -1102,14 +1572,14 @@ document.getElementById("restoreProgressInput").addEventListener("change", async
   try {
     const data = JSON.parse(await file.text());
     if (data.episodes) episodes = mergeEpisodes(episodes, data.episodes);
-    if (data.srsMap) srsMap = Object.assign(srsMap, data.srsMap);
-    if (data.meta) meta = Object.assign(meta, data.meta);
-    saveState();
+    if (data.srsMap) srsMap = mergeSrsMaps(srsMap, data.srsMap);
+    if (data.meta) meta = mergeMeta(meta, data.meta);
+    saveState(true, true);
     populateEpisodeSelects();
     updateStats();
     buildStudyQueue();
     renderLibrary();
-    showToast("學習進度已還原！");
+    showToast("學習進度已還原並合併！");
   } catch {
     showToast("無法讀取備份檔");
   }
@@ -1119,8 +1589,8 @@ document.getElementById("restoreProgressInput").addEventListener("change", async
 document.getElementById("resetProgressBtn").addEventListener("click", () => {
   if (!confirm("確定要清除所有複習進度嗎？（詞庫內容不會刪除）")) return;
   srsMap = {};
-  meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: todayStr() };
-  saveState();
+  meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: todayStr(), savedAt: Date.now() };
+  saveState(true, true);
   updateStats();
   buildStudyQueue();
   showToast("學習進度已重置");
@@ -1151,7 +1621,7 @@ async function tryLoadExternalData() {
       const ext = await res.json();
       if (Array.isArray(ext)) {
         episodes = mergeEpisodes(episodes, ext);
-        saveState();
+        saveState(false, false);
         populateEpisodeSelects();
         updateStats();
         buildStudyQueue();
@@ -1160,11 +1630,17 @@ async function tryLoadExternalData() {
   } catch {}
 }
 
+// Boot Sequence
+loadDeviceSyncConfig();
 loadState();
 populateEpisodeSelects();
 updateStats();
 buildStudyQueue();
 tryLoadExternalData();
+
+if (deviceSyncCfg.autoPull && deviceSyncCfg.gasUrl) {
+  syncBidirectional({ silent: true, mode: "bidirectional" });
+}
 </script>
 </body>
 </html>
