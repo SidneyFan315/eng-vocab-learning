@@ -529,8 +529,11 @@
               <input type="text" id="gasProfileInput" style="width:100%;" placeholder="default" />
             </div>
             <div>
-              <label class="field-label" for="gasTokenInput">選填驗證金鑰 (Token)</label>
-              <input type="password" id="gasTokenInput" style="width:100%;" placeholder="若 GAS 未設可留空" />
+              <label class="field-label" for="gasTokenInput">選填驗證金鑰 / 密碼 (Token)</label>
+              <div style="display:flex; gap:6px; align-items:stretch;">
+                <input type="password" id="gasTokenInput" style="flex:1; min-width:0;" placeholder="若 GAS 未設可留空" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+                <button type="button" class="btn" id="toggleTokenVisBtn" style="padding:0 10px; min-height:38px; white-space:nowrap;" aria-label="顯示或隱藏密碼">👁 顯示</button>
+              </div>
             </div>
           </div>
           <div>
@@ -943,7 +946,7 @@ async function syncBidirectional({ silent = false, mode = "bidirectional" } = {}
 
   try {
     const profileId = (deviceSyncCfg.profileId || "default").trim();
-    const token = (deviceSyncCfg.token || "").trim();
+    const token = String(deviceSyncCfg.token || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
     const deviceName = (deviceSyncCfg.deviceName || detectDefaultDeviceName()).trim();
 
     if (mode === "pull") {
@@ -1507,10 +1510,20 @@ document.getElementById("headerSyncPill").addEventListener("click", () => {
   syncBidirectional({ silent: false, mode: "bidirectional" });
 });
 
+document.getElementById("toggleTokenVisBtn").addEventListener("click", () => {
+  const inp = document.getElementById("gasTokenInput");
+  const btn = document.getElementById("toggleTokenVisBtn");
+  if (!inp || !btn) return;
+  const isPwd = inp.type === "password";
+  inp.type = isPwd ? "text" : "password";
+  btn.textContent = isPwd ? "🙈 隱藏" : "👁 顯示";
+});
+
 document.getElementById("saveSyncCfgBtn").addEventListener("click", () => {
   deviceSyncCfg.gasUrl = document.getElementById("gasUrlInput").value.trim() || DEFAULT_GAS_URL;
   deviceSyncCfg.profileId = document.getElementById("gasProfileInput").value.trim() || "default";
-  deviceSyncCfg.token = document.getElementById("gasTokenInput").value.trim();
+  deviceSyncCfg.token = (document.getElementById("gasTokenInput").value || "").trim();
+  document.getElementById("gasTokenInput").value = deviceSyncCfg.token;
   deviceSyncCfg.deviceName = document.getElementById("gasDeviceNameInput").value.trim() || detectDefaultDeviceName();
   deviceSyncCfg.autoPull = document.getElementById("gasAutoPullChk").checked;
   deviceSyncCfg.autoPush = document.getElementById("gasAutoPushChk").checked;
