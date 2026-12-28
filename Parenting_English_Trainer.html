@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>美式親子日常英文對話記憶系統</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #2dd4bf;
+    --primary-dim: rgba(45, 212, 191, 0.14);
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --purple: #a78bfa;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 20px 16px 64px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 640px) {
+    .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .stat-label { color: var(--muted); font-size: 0.78rem; }
+  .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  .tab-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--primary); }
+  .tab-btn.active {
+    background: var(--primary-dim);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  select, input[type="text"], input[type="url"], input[type="password"], input[type="number"], textarea {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--primary); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #042f2e; border-color: var(--primary); }
+  .btn-green { background: rgba(52,211,153,0.16); color: var(--green); border-color: rgba(52,211,153,0.45); }
+  .btn-amber { background: rgba(251,191,36,0.16); color: var(--amber); border-color: rgba(251,191,36,0.45); }
+  .btn-rose { background: rgba(251,113,133,0.16); color: var(--rose); border-color: rgba(251,113,133,0.45); }
+  .btn-purple { background: rgba(167,139,250,0.16); color: var(--purple); border-color: rgba(167,139,250,0.45); }
+
+  /* Cloud Sync Bar & Status */
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+  }
+  .sync-pill.ok .sync-dot { background: var(--green); }
+  .sync-pill.ok { border-color: rgba(52,211,153,0.4); color: var(--green); }
+  .sync-pill.syncing .sync-dot { background: var(--amber); animation: pulse 1s infinite; }
+  .sync-pill.syncing { border-color: rgba(251,191,36,0.45); color: var(--amber); }
+  .sync-pill.err .sync-dot { background: var(--rose); }
+  .sync-pill.err { border-color: rgba(251,113,133,0.45); color: var(--rose); }
+  .sync-pill.pending .sync-dot { background: var(--primary); }
+  .sync-pill.pending { border-color: rgba(45,212,191,0.55); color: var(--primary); background: var(--primary-dim); }
+  .sync-pill.auto-on { border-color: rgba(52,211,153,0.45); color: var(--green); background: rgba(52,211,153,0.08); }
+  .sync-pill.auto-off { border-color: var(--border); color: var(--muted); background: var(--surface); }
+  .sync-pill:hover { filter: brightness(1.12); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Flashcard */
+  .flashcard-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .badge {
+    font-size: 0.75rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge-date { color: var(--primary); border-color: rgba(45,212,191,0.4); background: var(--primary-dim); }
+  .badge-fix { color: var(--amber); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.12); }
+  .badge-mastered { color: var(--green); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.12); }
+
+  .card-front {
+    text-align: center;
+    padding: 20px 10px;
+  }
+  .word-en {
+    font-size: clamp(1.25rem, 2.8vw, 1.85rem);
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+    word-break: break-word;
+  }
+  .word-ipa {
+    font-family: "Lucida Sans Unicode", "Segoe UI", -apple-system, BlinkMacSystemFont, "Noto Sans", sans-serif;
+    color: #cbd5e1;
+    font-size: 0.94rem;
+    line-height: 1.5;
+    max-width: 720px;
+    margin: 0 auto 14px;
+    letter-spacing: 0.01em;
+    word-break: break-word;
+  }
+  .lib-ipa {
+    font-family: "Lucida Sans Unicode", "Segoe UI", -apple-system, BlinkMacSystemFont, "Noto Sans", sans-serif;
+    color: #94a3b8;
+    font-size: 0.85rem;
+    font-weight: 400;
+    margin-left: 6px;
+    word-break: break-word;
+  }
+  .audio-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+  .card-back {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border);
+    display: none;
+  }
+  .card-back.visible { display: block; animation: fadeIn 0.18s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .zh-meaning {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 12px;
+  }
+  .detail-box {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 11px 14px;
+    margin-bottom: 10px;
+    font-size: 0.92rem;
+  }
+  .detail-title {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--primary);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .correction-box {
+    background: rgba(45,212,191,0.1);
+    border: 1px solid rgba(45,212,191,0.35);
+    color: #ccfbf1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    margin-bottom: 10px;
+  }
+
+  .srs-actions {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 560px) {
+    .srs-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .srs-btn {
+    padding: 10px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .srs-btn span { font-size: 0.74rem; font-weight: 500; opacity: 0.85; }
+
+  /* Quiz */
+  .quiz-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .quiz-options {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .quiz-opt {
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.94rem;
+  }
+  .quiz-opt:hover { border-color: var(--primary); }
+  .quiz-opt.correct { background: rgba(52,211,153,0.18); border-color: var(--green); color: #d1fae5; }
+  .quiz-opt.wrong { background: rgba(251,113,133,0.18); border-color: var(--rose); color: #ffe4e6; }
+
+  /* Library */
+  .lib-list { display: grid; gap: 10px; }
+  .lib-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .lib-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .lib-en { font-weight: 700; font-size: 1.04rem; color: #fff; }
+  .lib-zh { color: var(--green); font-weight: 600; margin-top: 4px; }
+  .lib-sub { color: var(--muted); font-size: 0.86rem; margin-top: 6px; }
+
+  /* Import / Sync */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .sync-subgrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .card-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card-panel h3 { margin-top: 0; font-size: 1.05rem; }
+  .hint { color: var(--muted); font-size: 0.84rem; }
+  .field-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; display: block; font-weight: 600; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .sync-log {
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin-top: 10px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0d9488;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    display: none;
+    z-index: 99;
+  }
+  .kbd {
+    font-size: 0.72rem;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  /* iPhone & Mobile Ergonomics */
+  button, select, input, textarea { touch-action: manipulation; }
+  @media (max-width: 640px) {
+    .app { padding: 14px 12px calc(72px + env(safe-area-inset-bottom)); }
+    .brand h1 { font-size: 1.2rem; }
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 10px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 0.86rem; }
+    .controls-row select, .controls-row input[type="text"] { width: 100%; font-size: 16px; min-height: 44px; }
+    #tab-sync input[type="text"], input[type="url"], input[type="password"], #tab-sync input[type="number"], #tab-sync select, textarea { font-size: 16px; min-height: 44px; }
+    .btn, .srs-btn, .quiz-opt { min-height: 46px; }
+    .flashcard-wrap { padding: 16px; min-height: 280px; }
+    .word-en { font-size: 1.35rem; }
+    .desktop-only { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>👨‍👦 美式親子日常英文對話記憶系統</h1>
+      <p>SM-2 間隔重複 × 主動回憶 × 親子語氣解析 × 獨立雲端同步（與 CNN10 完全隔離）</p>
+    </div>
+    <div class="badges">
+      <button class="sync-pill" id="headerSyncPill" type="button" title="點擊立即與 Google Apps Script 雙向同步">
+        <span class="sync-dot"></span>
+        <span id="headerSyncText">☁️ 準備同步</span>
+      </button>
+      <button class="sync-pill auto-on" id="headerAutoSyncBtn" type="button" aria-pressed="true" title="點擊切換是否在每次學習後自動同步至雲端">
+        <span id="headerAutoSyncText">⚡ 自動：即時</span>
+      </button>
+      <span class="badge badge-date" id="streakBadge">🔥 連續學習 0 天</span>
+      <span class="badge" id="todayBadge">今日已完成 0 張</span>
+      <button class="btn btn-primary" id="quickSaveHtmlBtn" style="padding:5px 10px; font-size:0.78rem; min-height:34px;">💾 存成含進度HTML</button>
+    </div>
+  </header>
+
+  <section class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">總收錄親子句數</div>
+      <div class="stat-val" id="statTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">今日待複習 / 新句</div>
+      <div class="stat-val" style="color:var(--primary)" id="statDue">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">學習中 (SRS)</div>
+      <div class="stat-val" style="color:var(--amber)" id="statLearning">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">已精通 (間隔 ≥ 7 天)</div>
+      <div class="stat-val" style="color:var(--green)" id="statMastered">0</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="study">🧠 間隔重複記憶</button>
+    <button class="tab-btn" data-tab="quiz">✍️ 主動回憶測驗</button>
+    <button class="tab-btn" data-tab="library">📚 句庫與情境總覽</button>
+    <button class="tab-btn" data-tab="sync">☁️ 雲端同步 / 匯入與備份</button>
+  </nav>
+
+  <!-- Tab 1: SRS Flashcards -->
+  <section id="tab-study" class="panel active">
+    <div class="controls-row">
+      <select id="studyEpisodeFilter"></select>
+      <select id="studyModeFilter">
+        <option value="due">只看今日到期 + 新卡（推薦）</option>
+        <option value="all">練習全部卡片</option>
+      </select>
+      <select id="studyPromptDir">
+        <option value="en2zh">先看英文 → 回想中文（聽讀訓練）</option>
+        <option value="zh2en">先看中文情境 → 口說回想英文（口說強化）</option>
+      </select>
+      <button class="btn" id="shuffleStudyBtn">🔀 隨機洗牌</button>
+      <span class="hint desktop-only" style="margin-left:auto">快速鍵：<span class="kbd">Space</span> 翻面 / <span class="kbd">1-4</span> 評分 / <span class="kbd">A</span> 發音</span>
+    </div>
+
+    <div id="studyContainer"></div>
+  </section>
+
+  <!-- Tab 2: Quiz -->
+  <section id="tab-quiz" class="panel">
+    <div class="controls-row">
+      <select id="quizEpisodeFilter"></select>
+      <select id="quizTypeFilter">
+        <option value="mc-en2zh">四選一（看英文選中文）</option>
+        <option value="mc-zh2en">四選一（看中文情境選道地英文）</option>
+        <option value="spell">主動輸入（看中文＋發音寫英文）</option>
+      </select>
+      <button class="btn btn-primary" id="nextQuizBtn">下一題 ➡</button>
+    </div>
+    <div id="quizContainer" class="quiz-box"></div>
+  </section>
+
+  <!-- Tab 3: Library -->
+  <section id="tab-library" class="panel">
+    <div class="controls-row">
+      <select id="libEpisodeFilter"></select>
+      <select id="libStatusFilter">
+        <option value="all">全部狀態</option>
+        <option value="new">尚未學習</option>
+        <option value="learning">學習中</option>
+        <option value="mastered">已精通</option>
+      </select>
+      <input type="text" id="libSearch" placeholder="搜尋英文、中文、情境或用法解析..." style="flex:1; min-width:200px" />
+    </div>
+    <div id="libCount" class="hint" style="margin-bottom:10px"></div>
+    <div id="libList" class="lib-list"></div>
+  </section>
+
+  <!-- Tab 4: Sync & Import -->
+  <section id="tab-sync" class="panel">
+    <!-- Cloud Bidirectional Sync Card -->
+    <div class="card-panel" style="margin-bottom:16px; border-color: rgba(45,212,191,0.45);">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0;">☁️ Google Apps Script 跨裝置雲端雙向同步（親子對話獨立空間）</h3>
+        <span class="badge badge-date" id="lastSyncBadge">尚未同步</span>
+      </div>
+      <div class="correction-box" style="margin-bottom:12px;">
+        <strong>🛡️ 與 CNN10 完全隔離：</strong>本網頁使用獨立的瀏覽器本機鍵值（<code>parenting_en_*_v1</code>）與同步空間（<code>profileId: parenting</code>），對應雲端獨立檔案 <code>parenting_sync.json</code>，與 CNN10 互不干擾。預設已開啟自動同步。
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div style="display:grid; gap:10px;">
+          <div>
+            <label class="field-label" for="gasUrlInput">Apps Script Web App 網址（本機獨立設定）</label>
+            <input type="url" id="gasUrlInput" style="width:100%;" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="sync-subgrid">
+            <div>
+              <label class="field-label" for="gasProfileInput">同步空間 / Profile ID（請保持 parenting 以與 CNN10 隔離）</label>
+              <input type="text" id="gasProfileInput" style="width:100%;" placeholder="parenting" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+            </div>
+            <div>
+              <label class="field-label" for="gasTokenInput">選填驗證金鑰 / 密碼 (Token)</label>
+              <div style="display:flex; gap:6px; align-items:stretch;">
+                <input type="password" id="gasTokenInput" style="flex:1; min-width:0;" placeholder="若 GAS 未設可留空" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+                <button type="button" class="btn" id="toggleTokenVisBtn" style="padding:0 12px; min-height:40px; white-space:nowrap; flex-shrink:0;" aria-label="顯示或隱藏密碼">👁 顯示</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="gasDeviceNameInput">本機裝置識別名稱（僅供本機紀錄顯示）</label>
+            <input type="text" id="gasDeviceNameInput" style="width:100%;" placeholder="例如：MacBook / iPhone" />
+          </div>
+        </div>
+
+        <div style="display:grid; gap:10px; align-content:start;">
+          <label class="toggle-row">
+            <span>🔄 開啟網頁時自動從雲端拉取並雙向合併</span>
+            <input type="checkbox" id="gasAutoPullChk" checked />
+          </label>
+          <label class="toggle-row">
+            <span>⚡ 啟用自動背景同步（可自訂同步頻率）</span>
+            <input type="checkbox" id="gasAutoPushChk" checked />
+          </label>
+          <div id="gasAutoPushFreqBox" style="background:#0c1322; border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:grid; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <label for="gasAutoPushModeSelect" style="font-size:0.86rem; color:var(--text); font-weight:600;">⏱ 自動同步頻率</label>
+              <select id="gasAutoPushModeSelect" style="flex:1; min-width:210px;">
+                <option value="immediate">每次學習後即時（2 秒批次合併）</option>
+                <option value="every_n">每學習 N 張字卡同步一次</option>
+                <option value="every_min">每隔 M 分鐘自動同步一次</option>
+              </select>
+            </div>
+            <div id="gasAutoPushCardsRow" style="display:none; align-items:center; justify-content:space-between; gap:10px;">
+              <label for="gasAutoPushCardsInput" style="font-size:0.84rem; color:var(--muted);">累積幾張字卡／變更後觸發同步（1–100）</label>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <input type="number" id="gasAutoPushCardsInput" min="1" max="100" step="1" value="10" style="width:84px; text-align:center;" />
+                <span style="font-size:0.84rem; color:var(--muted);">張</span>
+              </div>
+            </div>
+            <div id="gasAutoPushMinsRow" style="display:none; align-items:center; justify-content:space-between; gap:10px;">
+              <label for="gasAutoPushMinsInput" style="font-size:0.84rem; color:var(--muted);">每隔幾分鐘自動同步一次（1–60）</label>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <input type="number" id="gasAutoPushMinsInput" min="1" max="60" step="1" value="5" style="width:84px; text-align:center;" />
+                <span style="font-size:0.84rem; color:var(--muted);">分鐘</span>
+              </div>
+            </div>
+            <div id="gasAutoPushRuleHint" class="hint" style="margin:0; font-size:0.78rem; line-height:1.45;"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <button class="btn btn-primary" id="saveSyncCfgBtn">💾 儲存本機同步設定</button>
+            <button class="btn" id="resetDefaultGasUrlBtn" title="還原為預設 Apps Script 網址">↩ 還原預設網址</button>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px;">
+            <button class="btn btn-green" id="syncNowBtn">🔄 立即雙向同步</button>
+            <button class="btn" id="pullOnlyBtn">⬇ 僅拉取合併</button>
+            <button class="btn btn-amber" id="pushOnlyBtn">⬆ 強制推送覆蓋</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sync-log" id="syncLogBox">[系統就緒] 已載入本機獨立快取（parenting_en_*_v1），與 CNN10 完全隔離。</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card-panel">
+        <h3>📥 新增親子對話句子</h3>
+        <p class="hint">
+          日後有新學到的美式親子英文，只要貼上（每行一筆，支援「英文 中文」或「英文 = 中文」）或匯入 <code>.txt</code> / <code>.json</code>，就會自動併入句庫並<strong>完整保留舊句記憶進度</strong>！
+        </p>
+        <div style="display:grid; gap:10px; margin-top:12px;">
+          <input type="text" id="importDate" placeholder="情境標籤，例如 情境 05 或 2026-12-28" />
+          <input type="text" id="importTitle" placeholder="情境主題，例如 餐桌禮儀與吃飯對話" />
+          <textarea id="importText" rows="8" placeholder="貼上新句子（每行一筆，例如：&#10;Eat your veggies! = 把你的青菜吃掉！&#10;Don't talk with your mouth full. = 嘴巴裡有食物的時候不要說話。）..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-primary" id="importParseBtn">➕ 解析並加入句庫</button>
+            <label class="btn" style="display:inline-block;">
+              📂 匯入 .txt / .json 檔
+              <input type="file" id="importFileInput" accept=".txt,.json,.csv" style="display:none" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <h3>💾 本機離線備份與連動檔</h3>
+        <p class="hint">
+          所有句庫與 SM-2 學習進度皆即時寫入本機瀏覽器獨立的 <code>localStorage</code>，不與 CNN10 共用任何鍵值，也可隨時匯出離線保存：
+        </p>
+        <div style="display:grid; gap:10px; margin-top:14px;">
+          <button class="btn btn-primary" id="exportSelfHtmlBtn">💾 下載「含當前進度」的全新 HTML（純資料快照）</button>
+          <button class="btn btn-green" id="exportProgressBtn">⬇ 匯出完整句庫＋學習進度 (.json)</button>
+          <label class="btn" style="text-align:center;">
+            ⬆ 還原 / 匯入進度備份 (.json)
+            <input type="file" id="restoreProgressInput" accept=".json" style="display:none" />
+          </label>
+          <button class="btn btn-purple" id="exportDataJsonBtn">📦 匯出純句庫資料檔 (parenting_data.json)</button>
+          <button class="btn btn-rose" id="resetProgressBtn">🗑 重置所有學習進度</button>
+        </div>
+        <div class="detail-box" style="margin-top:16px;">
+          <div class="detail-title">💡 口說練習小技巧</div>
+          <div class="hint">
+            建議切換「間隔重複記憶」的出題方向為<strong>「先看中文情境 → 口說回想英文」</strong>，先自己唸出英文再按空白鍵翻面聽發音，最能訓練帶小孩時的臨場反應！
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="application/json" id="parenting-embedded-state">{"episodes": [{"id": "cat-potty", "date": "情境 01", "title": "如廁訓練與生活照護 (Potty Training & Daily Care)", "items": [{"id": "pt-01", "en": "You held it in for too long, and then you couldn't hold it anymore and peed everywhere.", "zh": "你忍太久，忍不住然後尿得到處都是。", "pos": "溫和提醒", "ipa": "/juː held ɪt ɪn fɔːr tuː lɔːŋ | ænd ðen juː ˈkʊdnt hoʊld ɪt ˌeniˈmɔːr ænd piːd ˈevriwer/", "example": "See? You held it in for too long, and then you couldn't hold it anymore. (你看吧？你憋太久結果忍不住了。)", "etymology": "hold it (in) 是中文「憋尿／忍住」最道地的說法（後面常省略 urine 或 pee）；對小孩固定用 pee 或 went pee，不用正式的 urinate。", "correction": ""}, {"id": "pt-02", "en": "You waited too long to go potty, so you couldn't hold it and had an accident everywhere.", "zh": "你等太久才去尿尿，所以沒忍住發生小意外，尿得到處都是。", "pos": "安撫說法", "ipa": "/juː ˈweɪtɪd tuː lɔːŋ tə ɡoʊ ˈpɑːti | soʊ juː ˈkʊdnt hoʊld ɪt ænd hæd æn ˈæksɪdənt ˈevriwer/", "example": "It's okay, you just had a little accident. Let's clean it up together. (沒關係，你只是發生了一點小意外，我們一起清乾淨。)", "etymology": "美國父母在戒尿布（potty training）階段幾乎都會把尿褲子稱為 have an accident（發生小意外），避免讓幼兒產生強烈羞恥感。", "correction": ""}, {"id": "pt-03", "en": "You held it too long and didn't make it to the potty in time, so pee got everywhere.", "zh": "你憋太久來不及跑到馬桶，所以尿弄得到處都是。", "pos": "日常口語", "ipa": "/juː held ɪt tuː lɔːŋ ænd ˈdɪdnt meɪk ɪt tə ðə ˈpɑːti ɪn taɪm | soʊ piː ɡɑːt ˈevriwer/", "example": "Oh no, you almost made it to the potty in time! (喔不，你差一點就趕上馬桶了！)", "etymology": "didn't make it in time 表示「來不及趕到」；若只尿在地板上可換成 got pee all over the floor。", "correction": ""}, {"id": "pt-04", "en": "Next time, tell Daddy right away when you feel like you need to go potty, okay?", "zh": "下次你想尿尿的時候要馬上跟爸爸說，好嗎？", "pos": "機會教育", "ipa": "/nekst taɪm | tel ˈdædi raɪt əˈweɪ wen juː fiːl laɪk juː niːd tə ɡoʊ ˈpɑːti | oʊˈkeɪ/", "example": "Don't wait until the last second—tell Mommy or Daddy right away, okay? (不要等到最後一秒才說——要馬上跟媽媽或爸爸說，好嗎？)", "etymology": "go potty 適用約 3～6 歲幼兒；大一點的孩子通常改說 go to the bathroom。", "correction": ""}, {"id": "pt-05", "en": "Can you hold it?", "zh": "你還能忍一下嗎？", "pos": "短句", "ipa": "/kæn juː hoʊld ɪt/", "example": "We're almost at the restroom—can you hold it for one more minute? (我們快到洗手間了——你還能再忍一分鐘嗎？)", "etymology": "外出找廁所時最簡短實用的確認問句，直接用 hold it 即可。", "correction": ""}]}, {"id": "cat-outing", "date": "情境 02", "title": "外出安全與搭手扶梯 (Outing Safety & Escalator)", "items": [{"id": "os-01", "en": "We're going to take the escalator.", "zh": "我們要去搭手扶梯囉。", "pos": "日常口語", "ipa": "/wɪr ˈɡoʊɪŋ tə teɪk ði ˈeskəleɪtər/", "example": "Let's take the escalator to the second floor. (我們搭手扶梯去二樓吧。)", "etymology": "英文裡「搭」手扶梯、電梯、走樓梯，最道地的動詞固定用 take（take the escalator / elevator / stairs），不用 ride 或 sit。", "correction": ""}, {"id": "os-02", "en": "We're gonna take the escalator now, okay?", "zh": "我們現在要去搭手扶梯囉，好嗎？", "pos": "輕快引導", "ipa": "/wɪr ˈɡʌnə teɪk ði ˈeskəleɪtər naʊ | oʊˈkeɪ/", "example": "Alright, we're gonna take the escalator now, okay? Stay close to me. (好囉，我們現在要去搭手扶梯囉，好嗎？靠我近一點。)", "etymology": "加上 now, okay? 語氣更溫和輕快，有助於提前預告幼兒下一個動作。", "correction": ""}, {"id": "os-03", "en": "Come on, let's take the escalator. Hold my hand!", "zh": "來，我們去搭手扶梯囉。牽好我的手！", "pos": "安全提醒", "ipa": "/kʌm ɑːn | lets teɪk ði ˈeskəleɪtər | hoʊld maɪ hænd/", "example": "Hold Daddy's hand tight before we step on! (我們踏上去之前要牽緊爸爸的手喔！)", "etymology": "在商場或機場走近手扶梯時，美國父母最常順口連在一起說的安全指令。", "correction": ""}, {"id": "os-04", "en": "We're going on the escalator—watch your step!", "zh": "我們要上手扶梯囉——小心腳下！", "pos": "安全提醒", "ipa": "/wɪr ˈɡoʊɪŋ ɑːn ði ˈeskəleɪtər | wɑːtʃ jʊr step/", "example": "Watch your step when we get off at the top! (到最上面要離開時小心腳下喔！)", "etymology": "watch your step 是踏上或離開手扶梯階梯前一秒必說的經典提醒句。", "correction": ""}, {"id": "os-05", "en": "Let's go up the escalator.", "zh": "我們搭手扶梯上去吧。（下去用 go down）", "pos": "日常口語", "ipa": "/lets ɡoʊ ʌp ði ˈeskəleɪtər/", "example": "Should we go down the escalator or take the elevator? (我們要搭手扶梯下去還是搭電梯？)", "etymology": "直接加上方向（go up / go down）在美式口語中極高頻，比單用 take 更具畫面感。", "correction": ""}, {"id": "os-06", "en": "Stand still and hold onto the handrail.", "zh": "站好別亂動，扶好扶手。", "pos": "安全規範", "ipa": "/stænd stɪl ænd hoʊld ˈɑːntə ðə ˈhændreɪl/", "example": "No jumping on the escalator—stand still and hold the handrail. (手扶梯上不可以跳——站好扶著扶手。)", "etymology": "stand still 提醒孩子不要走動或亂跳；handrail（或簡稱 rail）指扶手。", "correction": ""}, {"id": "os-07", "en": "Watch out for the edge when you jump!", "zh": "跳的時候要小心邊緣（別踩空）！", "pos": "安全提醒", "ipa": "/wɑːtʃ aʊt fɔːr ði edʒ wen juː dʒʌmp/", "example": "Step back a little—watch out for the edge! (往後退一點——小心邊緣！)", "etymology": "watch out for ... 表示「留心／小心某個危險處」；edge 指台階、床沿或平台邊緣。", "correction": ""}, {"id": "os-08", "en": "Be careful near the edge of the steps.", "zh": "在階梯邊緣要小心喔。", "pos": "安全提醒", "ipa": "/biː ˈkerfl nɪr ði edʒ əv ðə steps/", "example": "Don't jump too close to the edge of the steps, okay? (不要在離階梯邊緣太近的地方跳，好嗎？)", "etymology": "steps 指戶外台階或階梯，比 stairs 更常指幾階高低的落差。", "correction": ""}, {"id": "os-09", "en": "Look where you're going!", "zh": "走路要看前面！", "pos": "安全提醒", "ipa": "/lʊk wer jʊr ˈɡoʊɪŋ/", "example": "Hey, watch where you're walking so you don't bump into anyone! (喂，走路看前面，才不會撞到別人！)", "etymology": "也可說 Watch where you're walking!，孩子邊走邊回頭或東張西望時最道地的說法。", "correction": ""}]}, {"id": "cat-behavior", "date": "情境 03", "title": "行為規範、家事與設定界線 (Behavior, Chores & Boundaries)", "items": [{"id": "bc-01", "en": "Don't throw the ball at people.", "zh": "不可以拿球去丟別人。", "pos": "行為制止", "ipa": "/doʊnt θroʊ ðə bɔːl æt ˈpiːpl/", "example": "Stop throwing balls at your sister! (不要拿球丟你姊姊／妹妹！)", "etymology": "介系詞關鍵：丟「給」別人用 to（throw it to me）；把人當目標「砸／丟過去」固定用 at（throw it at someone）。", "correction": ""}, {"id": "bc-02", "en": "Balls are for rolling or tossing softly, not throwing at people.", "zh": "球是用來滾或輕輕拋的，不是拿來丟人的。", "pos": "正向引導", "ipa": "/bɔːlz ɑːr fɔːr ˈroʊlɪŋ ɔːr ˈtɔːsɪŋ ˈsɔːftli | nɑːt ˈθroʊɪŋ æt ˈpiːpl/", "example": "Let's roll the ball back and forth on the floor instead. (我們改在地板上把球滾來滾去吧。)", "etymology": "美式育兒經典「... are for X, not Y」句型：制止不當行為後，立刻給出可行的替代動作（roll 滾 / toss 輕拋）。", "correction": ""}, {"id": "bc-03", "en": "Stop whipping the rag around.", "zh": "不可以甩抹布。", "pos": "行為制止", "ipa": "/stɑːp ˈwɪpɪŋ ðə ræɡ əˈraʊnd/", "example": "Hey, stop whipping that towel around—you might hit someone! (喂，不要把毛巾甩來甩去——你可能會打到人！)", "etymology": "像鞭子一樣把布或毛巾「甩來甩去」最生動的動詞是 whip ... around（或 flick）；抹布常用 rag、cloth 或 washcloth。", "correction": ""}, {"id": "bc-04", "en": "Don't wave the rag around—you're getting water everywhere!", "zh": "不要把抹布揮來揮去——你把水甩得到處都是了！", "pos": "居家提醒", "ipa": "/doʊnt weɪv ðə ræɡ əˈraʊnd | jʊr ˈɡetɪŋ ˈwɔːtər ˈevriwer/", "example": "Wring it out first so you don't get water everywhere. (先把它擰乾，才不會把水弄得到處都是。)", "etymology": "wave ... around 語氣比 whip 溫和一些；get water everywhere 是「把水弄得到處都是」的最自然口語。", "correction": ""}, {"id": "bc-05", "en": "Go grab a rag and wipe down the window.", "zh": "拿抹布擦窗去。", "pos": "家事指令", "ipa": "/ɡoʊ ɡræb ə ræɡ ænd waɪp daʊn ðə ˈwɪndoʊ/", "example": "Hey, stop whipping that around. Go wipe down the window! (喂，別亂甩了。去把窗戶擦乾淨！)", "etymology": "口語叫孩子去拿東西最常用 go grab（比 go get 更輕鬆道地）；wipe down 有「把整個平面擦拭乾淨」的畫面感。", "correction": ""}, {"id": "bc-06", "en": "No hitting! Hands are not for hitting.", "zh": "不可以打人！手不是用來打人的。", "pos": "設定界線", "ipa": "/noʊ ˈhɪtɪŋ | hændz ɑːr nɑːt fɔːr ˈhɪtɪŋ/", "example": "I won't let you hit. Hands are for helping and hugging, not hitting. (我不會讓你打人。手是用來幫忙和擁抱的，不是用來打人的。)", "etymology": "美國家庭與幼兒園最經典的界線管教句，語氣堅定平穩、不帶情緒罵人。", "correction": ""}, {"id": "bc-07", "en": "Use gentle hands. Use your words, not your hands.", "zh": "手要輕輕的。用說的，不可以動手。", "pos": "情緒引導", "ipa": "/juːz ˈdʒentl hændz | juːz jʊr wɜːrdz | nɑːt jʊr hændz/", "example": "When you feel mad, use your words to tell me what's wrong. (你生氣的時候，用說的告訴我怎麼了。)", "etymology": "gentle hands（溫柔的手）與 use your words（用說的）是美式正向教養最高頻的兩句口訣。", "correction": ""}, {"id": "bc-08", "en": "You can play with my toy.", "zh": "你可以玩我的玩具。", "pos": "分享引導", "ipa": "/juː kæn pleɪ wɪð maɪ tɔɪ/", "example": "You can tell him, 'You can play with my toy when I'm done.' (你可以跟他說：「等我玩完，你可以玩我的玩具。」)", "etymology": "教孩子主動分享玩具時最簡單自然、幼兒馬上能跟著覆誦的句子。", "correction": ""}, {"id": "bc-09", "en": "Let's take turns playing with it.", "zh": "我們輪流玩吧。", "pos": "社交規則", "ipa": "/lets teɪk tɜːrnz ˈpleɪɪŋ wɪð ɪt/", "example": "First it's your turn, and then it's his turn. Let's take turns! (先輪到你，然後換他。我們輪流玩！)", "etymology": "take turns（輪流）是美國幼兒園與公園裡解決搶玩具最萬用的詞組。", "correction": ""}, {"id": "bc-10", "en": "It's nice to share with your friends.", "zh": "跟朋友分享是很棒的行為喔。", "pos": "正向鼓勵", "ipa": "/ɪts naɪs tə ʃer wɪð jʊr frendz/", "example": "Thank you for sharing! That was so kind of you. (謝謝你願意分享！你真是太貼心了。)", "etymology": "share with + 人（與某人分享）；即時正向回饋能強化孩子的分享意願。", "correction": ""}]}, {"id": "cat-nature", "date": "情境 04", "title": "自然觀察：樹木、果實與公園賞銀杏 (Nature & Ginkgo Park)", "items": [{"id": "nt-01", "en": "The fruit that grows on trees.", "zh": "樹上結的果實。（日常口語）", "pos": "自然觀察", "ipa": "/ðə fruːt ðæt ɡroʊz ɑːn triːz/", "example": "Apples and peaches are fruit that grows on trees. (蘋果和桃子都是長在樹上的水果。)", "etymology": "跟小孩說話時幾乎都用 grow on trees（長在樹上）；泛指果實類別時 fruit 通常不可數（不加 s）。", "correction": ""}, {"id": "nt-02", "en": "Look! That tree is growing apples!", "zh": "你看！那棵樹正在長蘋果耶！", "pos": "親子互動", "ipa": "/lʊk | ðæt triː ɪz ˈɡroʊɪŋ ˈæplz/", "example": "Look up! Those apples are almost ready to pick. (往上看！那些蘋果快可以摘囉。)", "etymology": "用進行式 is growing 非常有畫面感，適合帶孩子散步或去果園時指認觀察。", "correction": ""}, {"id": "nt-03", "en": "The tree bears fruit.", "zh": "這棵樹結出了果實。（正式／繪本說法）", "pos": "繪本科普", "ipa": "/ðə triː berz fruːt/", "example": "In autumn, the old pear tree bears lots of sweet fruit. (到了秋天，那棵老梨樹會結出許多甜美的果實。)", "etymology": "bear fruit（過去式 bore）是「結果實」的標準搭配，也常比喻努力終於「開花結果」。", "correction": ""}, {"id": "nt-04", "en": "It looks like a little yellow fruit, doesn't it? But it's actually a ginkgo seed.", "zh": "它看起來像一顆黃色的小果實對吧？但它其實是銀杏的種子喔。", "pos": "自然科普", "ipa": "/ɪt lʊks laɪk ə ˈlɪtl ˈjeloʊ fruːt ˈdʌznt ɪt | bʌt ɪts ˈæktʃuəli ə ˈɡɪŋkoʊ siːd/", "example": "The soft yellow part is the seed coat, and the white part inside is called a ginkgo nut. (外面軟軟黃黃的是種皮，裡面洗乾淨白白的是白果。)", "etymology": "銀杏為裸子植物，植物學上稱為 ginkgo seed（料理用的白果稱 ginkgo nut），但路上口語常直接叫 ginkgo fruit。", "correction": ""}, {"id": "nt-05", "en": "Look at the shape of this leaf—it looks like a little fan!", "zh": "你看這片葉子的形狀——長得像一把小扇子！", "pos": "自然觀察", "ipa": "/lʊk æt ðə ʃeɪp əv ðɪs liːf | ɪt lʊks laɪk ə ˈlɪtl fæn/", "example": "Can you find another leaf shaped like a little fan? (你能再找到另一片像小扇子形狀的葉子嗎？)", "etymology": "引導幼兒觀察形狀時，用 it looks like a ...（它長得像…）最容易激發聯想。", "correction": ""}, {"id": "nt-06", "en": "They're called fan-shaped leaves. You can fan yourself with it!", "zh": "這叫做扇形葉子。你可以拿它來搧風喔！", "pos": "親子互動", "ipa": "/ðer kɔːld ˈfæn ʃeɪpt liːvz | juː kæn fæn jʊrˈself wɪð ɪt/", "example": "Try waving it near your face—you can fan yourself! (試著在臉旁邊揮一揮——你可以幫自己搧風喔！)", "etymology": "fan 作名詞是「扇子」，作動詞就是「搧風」（fan yourself），一字多用超好記！", "correction": ""}, {"id": "nt-07", "en": "The ginkgo leaves are turning bright yellow! The whole tree is golden!", "zh": "銀杏葉正在變成亮黃色！整棵樹都金黃色的耶！", "pos": "賞葉讚嘆", "ipa": "/ðə ˈɡɪŋkoʊ liːvz ɑːr ˈtɜːrnɪŋ braɪt ˈjeloʊ | ðə hoʊl triː ɪz ˈɡoʊldən/", "example": "In fall, the leaves turn yellow, orange, and red. (到了秋天，葉子會變成黃色、橘色和紅色。)", "etymology": "形容葉子隨季節「變色」，英文固定搭配動詞 turn + 顏色（turn yellow / turn golden）。", "correction": ""}, {"id": "nt-08", "en": "The leaves are falling down like rain!", "zh": "葉子像下雨一樣掉下來耶！", "pos": "賞葉互動", "ipa": "/ðə liːvz ɑːr ˈfɔːlɪŋ daʊn laɪk reɪn/", "example": "Whoa, here comes the wind! Look, the leaves are falling down like rain! (哇，風來了！你看，葉子像下雨一樣飄下來了！)", "etymology": "生動具象的比喻句，非常適合起風落葉時跟孩子一起歡呼。", "correction": ""}, {"id": "nt-09", "en": "Look! The ground is covered in yellow leaves—it's like a yellow carpet!", "zh": "你看！地上鋪滿了黃色的葉子——好像一張黃色地毯！", "pos": "場景描寫", "ipa": "/lʊk | ðə ɡraʊnd ɪz ˈkʌvərd ɪn ˈjeloʊ liːvz | ɪts laɪk ə ˈjeloʊ ˈkɑːrpɪt/", "example": "The whole path is covered in golden leaves today. (今天整條步道都鋪滿了金黃色的葉子。)", "etymology": "be covered in ...（鋪滿／覆蓋著…）是描述公園、雪地或沙灘場景的萬用句型。", "correction": ""}, {"id": "nt-10", "en": "Let's step on the crunchy leaves!", "zh": "我們來踩看看脆脆的葉子！", "pos": "公園遊戲", "ipa": "/lets step ɑːn ðə ˈkrʌntʃi liːvz/", "example": "Listen to that sound! Those dry leaves are so crunchy! (聽聽那個聲音！那些乾葉子踩起來好脆喔！)", "etymology": "crunchy 形容踩在乾枯落葉上「喀滋喀滋」的清脆聲響，幼兒非常喜歡這個字。", "correction": ""}, {"id": "nt-11", "en": "Watch out! Don't step on those little yellow seeds—they're super stinky!", "zh": "小心！不要踩到那些黃色的小種子——它們超級臭的！", "pos": "安全提醒", "ipa": "/wɑːtʃ aʊt | doʊnt step ɑːn ðoʊz ˈlɪtl ˈjeloʊ siːdz | ðer ˈsuːpər ˈstɪŋki/", "example": "Pick up a pretty fan-shaped leaf, but watch out for the stinky yellow ones! (撿一片漂亮的扇形葉子，但要小心那些臭臭的黃色果子喔！)", "etymology": "stinky 比 smelly 更常對幼兒使用，搭配 super stinky 或 Ew!（嘔！）語氣超道地。", "correction": ""}, {"id": "nt-12", "en": "If you squish it, it'll smell really bad—like stinky cheese!", "zh": "如果你把它踩扁，它會變得很臭——像發臭的起司一樣！", "pos": "趣味提醒", "ipa": "/ɪf juː skwɪʃ ɪt | ˈɪtl smel ˈrɪəli bæd | laɪk ˈstɪŋki tʃiːz/", "example": "Ew, someone squished one right here—it smells like stinky socks! (嘔，有人在這裡踩扁了一顆——聞起來像臭襪子！)", "etymology": "squish 表示「踩扁、壓爛」；美國家長很愛用 stinky cheese 或 stinky socks 逗小孩。", "correction": ""}, {"id": "nt-13", "en": "Look with your eyes, don't touch the squishy ones.", "zh": "用眼睛看就好，不要摸那些軟軟爛爛的喔。", "pos": "外出規範", "ipa": "/lʊk wɪð jʊr aɪz | doʊnt tʌtʃ ðə ˈskwɪʃi wʌnz/", "example": "Remember our rule: look with your eyes, not with your hands! (記得我們的規定：用眼睛看，不要用手摸喔！)", "etymology": "Look with your eyes 是美國父母帶小孩逛商店、動物園或公園時的必備神句；squishy 形容軟爛濕黏的觸感。", "correction": ""}]}], "srsMap": {}, "meta": {"streak": 0, "lastStudyDate": null, "todayCount": 0, "todayDate": null, "savedAt": 0}}</script>
+
+<script>
+function readEmbeddedState() {
+  try {
+    const raw = document.getElementById("parenting-embedded-state")?.textContent || "{}";
+    return JSON.parse(raw);
+  } catch { return {}; }
+}
+const EMBEDDED = readEmbeddedState();
+const BUILTIN_EPISODES = EMBEDDED.episodes || [];
+const BUILTIN_SRS = EMBEDDED.srsMap || {};
+const BUILTIN_META = EMBEDDED.meta || {};
+
+// Completely isolated LocalStorage keys (zero conflict with CNN10)
+const STORAGE_KEY_EPISODES = "parenting_en_episodes_v1";
+const STORAGE_KEY_SRS = "parenting_en_srs_v1";
+const STORAGE_KEY_META = "parenting_en_meta_v1";
+const STORAGE_KEY_DEVICE_SYNC_CFG = "parenting_en_device_sync_config_v1";
+
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzlPyYUU5j1jcpTAhPHDRFQq02zQDPKYGpyvBVnMCLnm08354U3U7OqsRHT_q7SWug/exec";
+
+let episodes = [];
+let srsMap = {};
+let meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: 0 };
+let deviceSyncCfg = {
+  gasUrl: DEFAULT_GAS_URL,
+  profileId: "parenting",
+  token: "",
+  deviceName: detectDefaultDeviceName(),
+  autoPull: true,
+  autoPush: true,
+  autoPushMode: "immediate",
+  autoPushEveryCards: 10,
+  autoPushEveryMinutes: 5,
+  lastSyncedAt: 0,
+  pendingCount: 0,
+  v2AutoSyncMigrated: true
+};
+
+let studyQueue = [];
+let studyIdx = 0;
+let hasInteractedWithStudyCard = false;
+let currentQuizItem = null;
+let syncInFlight = false;
+let autoPushTimer = null;
+let autoPushIntervalTimer = null;
+let resyncQueued = false;
+let syncStartSavedAt = 0;
+
+function detectDefaultDeviceName() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+  if (/Windows/i.test(ua)) return "Windows PC";
+  if (/Android/i.test(ua)) return "Android";
+  return "Web Browser";
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function formatTime(ts) {
+  if (!ts) return "尚未同步";
+  const d = new Date(Number(ts));
+  if (isNaN(d.getTime())) return "尚未同步";
+  return d.toLocaleString("zh-TW", { hour12: false });
+}
+
+function appendSyncLog(msg) {
+  const box = document.getElementById("syncLogBox");
+  if (!box) return;
+  const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  const lines = box.textContent ? box.textContent.split("\n") : [];
+  lines.push(`[${now}] ${msg}`);
+  if (lines.length > 40) lines.splice(0, lines.length - 40);
+  box.textContent = lines.join("\n");
+  box.scrollTop = box.scrollHeight;
+}
+
+function setSyncBadge(state, text) {
+  const pill = document.getElementById("headerSyncPill");
+  const label = document.getElementById("headerSyncText");
+  if (!pill || !label) return;
+  pill.classList.remove("ok", "syncing", "err", "pending");
+  if (state) pill.classList.add(state);
+  label.textContent = text;
+}
+
+function sanitizeAutoPushSettings() {
+  const validModes = ["immediate", "every_n", "every_min"];
+  if (!validModes.includes(deviceSyncCfg.autoPushMode)) {
+    deviceSyncCfg.autoPushMode = "immediate";
+  }
+  const cards = Math.round(Number(deviceSyncCfg.autoPushEveryCards));
+  deviceSyncCfg.autoPushEveryCards = (Number.isFinite(cards) && cards >= 1) ? Math.min(100, cards) : 10;
+  const mins = Math.round(Number(deviceSyncCfg.autoPushEveryMinutes));
+  deviceSyncCfg.autoPushEveryMinutes = (Number.isFinite(mins) && mins >= 1) ? Math.min(60, mins) : 5;
+}
+
+function updateAutoSyncToggleUI() {
+  sanitizeAutoPushSettings();
+  const btn = document.getElementById("headerAutoSyncBtn");
+  const txt = document.getElementById("headerAutoSyncText");
+  const chk = document.getElementById("gasAutoPushChk");
+  const freqBox = document.getElementById("gasAutoPushFreqBox");
+  const modeSel = document.getElementById("gasAutoPushModeSelect");
+  const cardsRow = document.getElementById("gasAutoPushCardsRow");
+  const minsRow = document.getElementById("gasAutoPushMinsRow");
+  const cardsInp = document.getElementById("gasAutoPushCardsInput");
+  const minsInp = document.getElementById("gasAutoPushMinsInput");
+  const hintEl = document.getElementById("gasAutoPushRuleHint");
+  const on = Boolean(deviceSyncCfg.autoPush);
+  const mode = deviceSyncCfg.autoPushMode;
+  const nCards = deviceSyncCfg.autoPushEveryCards;
+  const nMins = deviceSyncCfg.autoPushEveryMinutes;
+
+  if (btn) {
+    btn.classList.toggle("auto-on", on);
+    btn.classList.toggle("auto-off", !on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  if (txt) {
+    if (!on) txt.textContent = "⏸ 自動同步：關";
+    else if (mode === "every_n") txt.textContent = `⚡ 自動：每 ${nCards} 張`;
+    else if (mode === "every_min") txt.textContent = `⚡ 自動：每 ${nMins} 分`;
+    else txt.textContent = "⚡ 自動：即時";
+  }
+  if (chk && chk.checked !== on) chk.checked = on;
+  if (modeSel && modeSel.value !== mode) modeSel.value = mode;
+  if (cardsInp && document.activeElement !== cardsInp) cardsInp.value = String(nCards);
+  if (minsInp && document.activeElement !== minsInp) minsInp.value = String(nMins);
+  if (cardsRow) cardsRow.style.display = mode === "every_n" ? "flex" : "none";
+  if (minsRow) minsRow.style.display = mode === "every_min" ? "flex" : "none";
+  if (freqBox) {
+    freqBox.style.opacity = on ? "1" : "0.55";
+    if (modeSel) modeSel.disabled = !on;
+    if (cardsInp) cardsInp.disabled = !on;
+    if (minsInp) minsInp.disabled = !on;
+  }
+  if (hintEl) {
+    if (!on) {
+      hintEl.textContent = "目前已關閉自動背景同步，學習進度會先安全保存在本機獨立快取，可隨時點擊左上角立即同步。";
+    } else if (mode === "every_n") {
+      hintEl.textContent = `每累積 ${nCards} 次評分或新增變更才送出 1 次雲端同步，節省 Apps Script 每日呼叫額度。`;
+    } else if (mode === "every_min") {
+      hintEl.textContent = `每隔 ${nMins} 分鐘自動檢查一次，僅在有未同步變更時才呼叫雲端。`;
+    } else {
+      hintEl.textContent = "每次評分後等待 2 秒批次合併並自動背景推送。";
+    }
+  }
+}
+
+function formatPendingBadgeText(pending) {
+  if (deviceSyncCfg.autoPush && deviceSyncCfg.autoPushMode === "every_n" && pending < deviceSyncCfg.autoPushEveryCards) {
+    return `☁️ 立即同步 (${pending}/${deviceSyncCfg.autoPushEveryCards})`;
+  }
+  return `☁️ 立即同步 (${pending})`;
+}
+
+function updateIdleSyncPill() {
+  if (syncInFlight) return;
+  const pending = Number(deviceSyncCfg.pendingCount || 0);
+  if (pending > 0) setSyncBadge("pending", formatPendingBadgeText(pending));
+  else if (!deviceSyncCfg.autoPush) setSyncBadge("ok", "☁️ 手動同步");
+  else if (deviceSyncCfg.lastSyncedAt) setSyncBadge("ok", "☁️ 雲端已同步");
+  else setSyncBadge("", "☁️ 立即同步");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+
+function loadDeviceSyncConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_DEVICE_SYNC_CFG);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      deviceSyncCfg = Object.assign({}, deviceSyncCfg, saved);
+      // One-time upgrade from v1 (which defaulted autoPull/autoPush to false) to v2 (default ON like CNN10)
+      if (!saved.v2AutoSyncMigrated) {
+        deviceSyncCfg.autoPull = true;
+        deviceSyncCfg.autoPush = true;
+        deviceSyncCfg.v2AutoSyncMigrated = true;
+      }
+    }
+  } catch {}
+  if (!deviceSyncCfg.gasUrl) deviceSyncCfg.gasUrl = DEFAULT_GAS_URL;
+  if (!deviceSyncCfg.profileId) deviceSyncCfg.profileId = "parenting";
+  if (!deviceSyncCfg.deviceName) deviceSyncCfg.deviceName = detectDefaultDeviceName();
+  sanitizeAutoPushSettings();
+  saveDeviceSyncConfig();
+  renderDeviceSyncConfigUI();
+  restartAutoPushInterval();
+}
+
+function saveDeviceSyncConfig() {
+  try {
+    localStorage.setItem(STORAGE_KEY_DEVICE_SYNC_CFG, JSON.stringify(deviceSyncCfg));
+  } catch {}
+  const lastBadge = document.getElementById("lastSyncBadge");
+  if (lastBadge) {
+    lastBadge.textContent = deviceSyncCfg.lastSyncedAt
+      ? `上次同步：${formatTime(deviceSyncCfg.lastSyncedAt)}`
+      : "尚未同步";
+  }
+}
+
+function renderDeviceSyncConfigUI() {
+  sanitizeAutoPushSettings();
+  const urlEl = document.getElementById("gasUrlInput");
+  const profEl = document.getElementById("gasProfileInput");
+  const tokEl = document.getElementById("gasTokenInput");
+  const devEl = document.getElementById("gasDeviceNameInput");
+  const pullEl = document.getElementById("gasAutoPullChk");
+  const pushEl = document.getElementById("gasAutoPushChk");
+  const modeSel = document.getElementById("gasAutoPushModeSelect");
+  const cardsInp = document.getElementById("gasAutoPushCardsInput");
+  const minsInp = document.getElementById("gasAutoPushMinsInput");
+  if (urlEl) urlEl.value = deviceSyncCfg.gasUrl || DEFAULT_GAS_URL;
+  if (profEl) profEl.value = deviceSyncCfg.profileId || "parenting";
+  if (tokEl) tokEl.value = deviceSyncCfg.token || "";
+  if (devEl) devEl.value = deviceSyncCfg.deviceName || "";
+  if (pullEl) pullEl.checked = Boolean(deviceSyncCfg.autoPull);
+  if (pushEl) pushEl.checked = Boolean(deviceSyncCfg.autoPush);
+  if (modeSel) modeSel.value = deviceSyncCfg.autoPushMode;
+  if (cardsInp) cardsInp.value = String(deviceSyncCfg.autoPushEveryCards);
+  if (minsInp) minsInp.value = String(deviceSyncCfg.autoPushEveryMinutes);
+  updateAutoSyncToggleUI();
+  updateIdleSyncPill();
+}
+
+function loadState() {
+  let localMeta = null, localSrs = null, localEp = null;
+  try { const rm = localStorage.getItem(STORAGE_KEY_META); if (rm !== null) localMeta = JSON.parse(rm); } catch {}
+  try { const rs = localStorage.getItem(STORAGE_KEY_SRS); if (rs !== null) localSrs = JSON.parse(rs); } catch {}
+  try { const re = localStorage.getItem(STORAGE_KEY_EPISODES); if (re !== null) localEp = JSON.parse(re); } catch {}
+
+  const embeddedSavedAt = Number(BUILTIN_META.savedAt || 0);
+  const localSavedAt = Number(localMeta?.savedAt || 0);
+  const useEmbedded = (localSrs === null) || (embeddedSavedAt > localSavedAt);
+
+  if (useEmbedded) {
+    episodes = mergeEpisodes(BUILTIN_EPISODES, localEp || []);
+    srsMap = mergeSrsMaps(BUILTIN_SRS, localSrs || {});
+    meta = Object.assign({ streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: embeddedSavedAt }, BUILTIN_META);
+  } else {
+    episodes = localEp ? mergeEpisodes(BUILTIN_EPISODES, localEp) : structuredClone(BUILTIN_EPISODES);
+    srsMap = mergeSrsMaps(BUILTIN_SRS, localSrs || {});
+    meta = Object.assign({ streak: 0, lastStudyDate: null, todayCount: 0, todayDate: null, savedAt: 0 }, localMeta);
+  }
+
+  const t = todayStr();
+  if (meta.todayDate !== t) {
+    meta.todayDate = t;
+    meta.todayCount = 0;
+  }
+  saveState(false, false);
+  updateIdleSyncPill();
+}
+
+function mergeItemFields(targetItem, incomingItem) {
+  if (!targetItem || !incomingItem) return;
+  for (const key of ["ipa", "zh", "pos", "example", "etymology", "correction"]) {
+    const curVal = String(targetItem[key] || "").trim();
+    const incVal = String(incomingItem[key] || "").trim();
+    if (incVal && (!curVal || curVal === "（待補充中文解釋）")) {
+      targetItem[key] = incVal;
+    }
+  }
+}
+
+function mergeEpisodes(base, extra) {
+  const map = new Map();
+  for (const ep of (base || [])) {
+    if (ep && ep.id) {
+      const cloned = structuredClone(ep);
+      if (!cloned.date) cloned.date = cloned.id;
+      map.set(ep.id, cloned);
+    }
+  }
+  for (const ep of (extra || [])) {
+    if (!ep || !ep.id) continue;
+    if (!map.has(ep.id)) {
+      const cloned = structuredClone(ep);
+      if (!cloned.date) cloned.date = cloned.id;
+      map.set(ep.id, cloned);
+    } else {
+      const target = map.get(ep.id);
+      if (!Array.isArray(target.items)) target.items = [];
+      const byId = new Map();
+      const byEn = new Map();
+      for (const tItem of target.items) {
+        if (tItem && tItem.id) byId.set(tItem.id, tItem);
+        if (tItem && tItem.en) byEn.set(tItem.en.trim().toLowerCase(), tItem);
+      }
+      for (const item of ep.items || []) {
+        if (!item || !item.en) continue;
+        const enKey = item.en.trim().toLowerCase();
+        const existing = (item.id && byId.get(item.id)) || byEn.get(enKey);
+        if (existing) {
+          mergeItemFields(existing, item);
+        } else {
+          const cloned = structuredClone(item);
+          target.items.push(cloned);
+          if (cloned.id) byId.set(cloned.id, cloned);
+          byEn.set(enKey, cloned);
+        }
+      }
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+}
+
+function mergeSrsMaps(localMap, remoteMap) {
+  const merged = structuredClone(localMap || {});
+  const allIds = new Set([...Object.keys(merged), ...Object.keys(remoteMap || {})]);
+  for (const id of allIds) {
+    const a = merged[id];
+    const b = remoteMap ? remoteMap[id] : null;
+    if (!a && b) merged[id] = structuredClone(b);
+    else if (a && b) {
+      const ta = Number(a.updatedAt || 0);
+      const tb = Number(b.updatedAt || 0);
+      if (tb > ta || (tb === ta && ((b.reps || 0) > (a.reps || 0) || (b.interval || 0) > (a.interval || 0)))) {
+        merged[id] = structuredClone(b);
+      }
+    }
+  }
+  return merged;
+}
+
+function mergeMeta(localM, remoteM) {
+  if (!remoteM) return structuredClone(localM);
+  const t = todayStr();
+  const localToday = localM.todayDate === t ? Number(localM.todayCount || 0) : 0;
+  const remoteToday = remoteM.todayDate === t ? Number(remoteM.todayCount || 0) : 0;
+  const lastStudyDate = [localM.lastStudyDate, remoteM.lastStudyDate].filter(Boolean).sort().pop() || null;
+  return {
+    streak: Math.max(Number(localM.streak || 0), Number(remoteM.streak || 0)),
+    lastStudyDate,
+    todayCount: Math.max(localToday, remoteToday),
+    todayDate: t,
+    savedAt: Math.max(Number(localM.savedAt || 0), Number(remoteM.savedAt || 0))
+  };
+}
+
+function saveState(bumpTimestamp = true, triggerCloudPush = true) {
+  if (bumpTimestamp) meta.savedAt = Date.now();
+  try {
+    localStorage.setItem(STORAGE_KEY_EPISODES, JSON.stringify(episodes));
+    localStorage.setItem(STORAGE_KEY_SRS, JSON.stringify(srsMap));
+    localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+  } catch (e) {
+    console.warn("localStorage 寫入失敗:", e);
+  }
+  if (triggerCloudPush) {
+    deviceSyncCfg.pendingCount = Number(deviceSyncCfg.pendingCount || 0) + 1;
+    saveDeviceSyncConfig();
+    if (deviceSyncCfg.autoPush && deviceSyncCfg.gasUrl) {
+      scheduleAutoPush();
+    } else {
+      updateIdleSyncPill();
+    }
+  }
+}
+
+function restartAutoPushInterval() {
+  if (autoPushIntervalTimer) { clearInterval(autoPushIntervalTimer); autoPushIntervalTimer = null; }
+  sanitizeAutoPushSettings();
+  if (!deviceSyncCfg.autoPush || deviceSyncCfg.autoPushMode !== "every_min" || !deviceSyncCfg.gasUrl) return;
+  const ms = Math.max(1, deviceSyncCfg.autoPushEveryMinutes) * 60000;
+  autoPushIntervalTimer = setInterval(() => {
+    if (deviceSyncCfg.autoPush && deviceSyncCfg.autoPushMode === "every_min" && deviceSyncCfg.gasUrl && Number(deviceSyncCfg.pendingCount || 0) > 0 && !syncInFlight) {
+      syncBidirectional({ silent: true, mode: "bidirectional" });
+    }
+  }, ms);
+}
+
+function scheduleAutoPush() {
+  clearTimeout(autoPushTimer);
+  sanitizeAutoPushSettings();
+  if (!deviceSyncCfg.autoPush || !deviceSyncCfg.gasUrl) { updateIdleSyncPill(); return; }
+  const mode = deviceSyncCfg.autoPushMode;
+  const n = Number(deviceSyncCfg.pendingCount || 0);
+  if (mode === "every_n") {
+    if (n >= deviceSyncCfg.autoPushEveryCards) {
+      if (!syncInFlight) setSyncBadge("syncing", `☁️ 達 ${n} 張，準備同步...`);
+      autoPushTimer = setTimeout(() => syncBidirectional({ silent: true, mode: "bidirectional" }), 400);
+    } else {
+      updateIdleSyncPill();
+    }
+    return;
+  }
+  if (mode === "every_min") {
+    if (!autoPushIntervalTimer) restartAutoPushInterval();
+    updateIdleSyncPill();
+    return;
+  }
+  if (!syncInFlight) setSyncBadge("syncing", n > 1 ? `☁️ 待同步 (${n})...` : "☁️ 待同步變更...");
+  autoPushTimer = setTimeout(() => syncBidirectional({ silent: true, mode: "bidirectional" }), 2000);
+}
+
+async function callGasApi(payload) {
+  const url = (deviceSyncCfg.gasUrl || "").trim();
+  if (!url) throw new Error("尚未設定 Apps Script 網址");
+  const enriched = Object.assign({}, payload, { password: payload.token || "", secret: payload.token || "" });
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(enriched),
+    redirect: "follow"
+  });
+  if (!res.ok) throw new Error(`HTTP 錯誤 (${res.status})`);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch {
+    throw new Error("回傳格式非 JSON，請確認 GAS 部署權限為「所有人」且已部署新版程式碼");
+  }
+  if (data && data.ok === false) throw new Error(data.error || "Apps Script 回報同步失敗");
+  return data;
+}
+
+function extractRemoteState(resData) {
+  if (!resData || typeof resData !== "object") return null;
+  for (const src of [resData.data, resData.state, resData.result, resData.payload, resData]) {
+    if (!src || typeof src !== "object") continue;
+    const hasEp = Array.isArray(src.episodes);
+    const hasSrs = src.srsMap && typeof src.srsMap === "object";
+    const hasMeta = src.meta && typeof src.meta === "object";
+    if (hasEp || hasSrs || hasMeta) {
+      return { episodes: hasEp ? src.episodes : [], srsMap: hasSrs ? src.srsMap : {}, meta: hasMeta ? src.meta : null };
+    }
+  }
+  return null;
+}
+
+function syncCfgFromInputsIfPresent() {
+  const urlEl = document.getElementById("gasUrlInput");
+  const profEl = document.getElementById("gasProfileInput");
+  const tokEl = document.getElementById("gasTokenInput");
+  const devEl = document.getElementById("gasDeviceNameInput");
+  const pullEl = document.getElementById("gasAutoPullChk");
+  const pushEl = document.getElementById("gasAutoPushChk");
+  const modeSel = document.getElementById("gasAutoPushModeSelect");
+  const cardsInp = document.getElementById("gasAutoPushCardsInput");
+  const minsInp = document.getElementById("gasAutoPushMinsInput");
+  if (urlEl && urlEl.value.trim()) deviceSyncCfg.gasUrl = urlEl.value.trim();
+  if (profEl && profEl.value.trim()) deviceSyncCfg.profileId = profEl.value.trim();
+  if (tokEl) deviceSyncCfg.token = String(tokEl.value || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+  if (devEl && devEl.value.trim()) deviceSyncCfg.deviceName = devEl.value.trim();
+  if (pullEl) deviceSyncCfg.autoPull = pullEl.checked;
+  if (pushEl) deviceSyncCfg.autoPush = pushEl.checked;
+  if (modeSel) deviceSyncCfg.autoPushMode = modeSel.value;
+  if (cardsInp && cardsInp.value !== "") deviceSyncCfg.autoPushEveryCards = Number(cardsInp.value);
+  if (minsInp && minsInp.value !== "") deviceSyncCfg.autoPushEveryMinutes = Number(minsInp.value);
+  sanitizeAutoPushSettings();
+  saveDeviceSyncConfig();
+}
+
+async function syncBidirectional({ silent = false, mode = "bidirectional", isInitialSync = false } = {}) {
+  if (syncInFlight) {
+    if (mode !== "pull") resyncQueued = true;
+    if (!silent) showToast("正在同步中，完成後將自動補送變更");
+    return;
+  }
+  clearTimeout(autoPushTimer);
+  syncCfgFromInputsIfPresent();
+  const url = (deviceSyncCfg.gasUrl || "").trim();
+  if (!url) {
+    setSyncBadge("err", "☁️ 未設定網址");
+    if (!silent) showToast("請先在「雲端同步」分頁填入 Apps Script 網址");
+    return;
+  }
+  const profileId = (deviceSyncCfg.profileId || "parenting").trim();
+  if (profileId === "default") {
+    if (!confirm("⚠️ 目前 Profile ID 為 default，若與 CNN10 共用同一個 Apps Script 可能會發生資料混用。確定仍要繼續嗎？")) {
+      return;
+    }
+  }
+
+  syncInFlight = true;
+  syncStartSavedAt = Number(meta.savedAt || 0);
+  const startPending = Number(deviceSyncCfg.pendingCount || 0);
+  let syncSucceeded = false;
+  let customOkBadge = "";
+  setSyncBadge("syncing", mode === "pull" ? "☁️ 雲端拉取中..." : mode === "push" ? "☁️ 雲端上傳中..." : "☁️ 雙向同步中...");
+
+  try {
+    const token = String(deviceSyncCfg.token || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+    const deviceName = (deviceSyncCfg.deviceName || detectDefaultDeviceName()).trim();
+
+    if (mode === "pull") {
+      let pullRes = null;
+      let getOk = false;
+      try {
+        const getUrl = new URL(url);
+        getUrl.searchParams.set("action", "pull");
+        getUrl.searchParams.set("profileId", profileId);
+        if (token) { getUrl.searchParams.set("token", token); getUrl.searchParams.set("password", token); }
+        getUrl.searchParams.set("deviceName", deviceName);
+        const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
+        if (r.ok) {
+          const parsed = JSON.parse(await r.text());
+          if (parsed && parsed.ok === false && parsed.error) throw new Error(parsed.error);
+          if (parsed && parsed.ok !== false) {
+            getOk = true;
+            pullRes = parsed;
+          }
+        }
+      } catch (e) {
+        if (e && e.message && /密碼|token|驗證|auth|unauthorized/i.test(e.message)) throw e;
+      }
+      if (!getOk) {
+        pullRes = await callGasApi({ action: "pull", mode: "pull", profileId, token, deviceName, clientSavedAt: meta.savedAt || 0 });
+      }
+      const remote = extractRemoteState(pullRes);
+      if (remote) {
+        episodes = mergeEpisodes(episodes, remote.episodes);
+        srsMap = mergeSrsMaps(srsMap, remote.srsMap);
+        meta = mergeMeta(meta, remote.meta);
+        saveState(false, false);
+        refreshAllViews({ preserveStudyCard: false, forceRebuildStudy: true });
+      }
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      syncSucceeded = true;
+      customOkBadge = "☁️ 已拉取合併";
+      appendSyncLog(`拉取成功 [${profileId}]：目前共 ${allItems().length} 句、${Object.keys(srsMap).length} 筆進度。`);
+      if (!silent) showToast("✅ 已從雲端拉取並合併最新進度！");
+    } else if (mode === "push") {
+      meta.savedAt = Date.now();
+      saveState(false, false);
+      await callGasApi({ action: "push", mode: "push", profileId, token, deviceName, state: { episodes, srsMap, meta } });
+      deviceSyncCfg.pendingCount = 0;
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      syncSucceeded = true;
+      customOkBadge = "☁️ 已推送雲端";
+      appendSyncLog(`強制推送成功 [${profileId}]（${deviceName} → 雲端）：${allItems().length} 句、${Object.keys(srsMap).length} 筆進度。`);
+      if (!silent) showToast("✅ 已將本機完整進度推送至雲端！");
+    } else {
+      let remote = null;
+      let getOk = false;
+      try {
+        const getUrl = new URL(url);
+        getUrl.searchParams.set("action", "pull");
+        getUrl.searchParams.set("profileId", profileId);
+        if (token) { getUrl.searchParams.set("token", token); getUrl.searchParams.set("password", token); }
+        getUrl.searchParams.set("deviceName", deviceName);
+        const r = await fetch(getUrl.toString(), { method: "GET", redirect: "follow" });
+        if (r.ok) {
+          const parsed = JSON.parse(await r.text());
+          if (parsed && parsed.ok === false && parsed.error) throw new Error(parsed.error);
+          if (parsed && parsed.ok !== false) {
+            getOk = true;
+            remote = extractRemoteState(parsed);
+          }
+        }
+      } catch (e) {
+        if (e && e.message && /密碼|token|驗證|auth|unauthorized/i.test(e.message)) throw e;
+      }
+      if (!getOk) {
+        const pullRes = await callGasApi({ action: "pull", mode: "pull", profileId, token, deviceName });
+        remote = extractRemoteState(pullRes);
+      }
+      if (remote) {
+        episodes = mergeEpisodes(episodes, remote.episodes);
+        srsMap = mergeSrsMaps(srsMap, remote.srsMap);
+        meta = mergeMeta(meta, remote.meta);
+      }
+      saveState(false, false);
+      await callGasApi({ action: "push", mode: "push", profileId, token, deviceName, state: { episodes, srsMap, meta } });
+      refreshAllViews({ preserveStudyCard: !isInitialSync, forceRebuildStudy: isInitialSync });
+      if (Number(meta.savedAt || 0) === syncStartSavedAt) deviceSyncCfg.pendingCount = 0;
+      else deviceSyncCfg.pendingCount = Math.max(1, Number(deviceSyncCfg.pendingCount || 0) - startPending);
+      deviceSyncCfg.lastSyncedAt = Date.now();
+      saveDeviceSyncConfig();
+      syncSucceeded = true;
+      appendSyncLog(`雙向同步完成 [${profileId}]：共 ${allItems().length} 句、${Object.keys(srsMap).length} 筆進度。`);
+      if (!silent) showToast(`☁️ 雙向同步完成！共 ${allItems().length} 句、${Object.keys(srsMap).length} 筆進度`);
+    }
+  } catch (err) {
+    console.error("Cloud sync error:", err);
+    setSyncBadge("err", "☁️ 同步失敗(已存本機)");
+    appendSyncLog(`同步失敗：${err.message}（資料已安全保留於本機 localStorage）`);
+    if (!silent) showToast(`⚠️ 雲端同步失敗：${err.message}`);
+  } finally {
+    syncInFlight = false;
+    if (syncSucceeded) {
+      if (customOkBadge) setSyncBadge("ok", customOkBadge);
+      else updateIdleSyncPill();
+    }
+    if (resyncQueued && deviceSyncCfg.autoPush && deviceSyncCfg.gasUrl) {
+      resyncQueued = false;
+      scheduleAutoPush();
+    }
+  }
+}
+
+function allItems() {
+  const list = [];
+  for (const ep of episodes) {
+    for (const item of ep.items) {
+      list.push({ ...item, epId: ep.id, epDate: ep.date || ep.id, epTitle: ep.title });
+    }
+  }
+  return list;
+}
+
+function getSRS(id) {
+  return srsMap[id] || { reps: 0, interval: 0, ease: 2.5, nextReview: todayStr(), updatedAt: 0 };
+}
+
+function isDue(id) {
+  const s = srsMap[id];
+  if (!s) return true;
+  return s.nextReview <= todayStr();
+}
+
+function updateStats() {
+  const items = allItems();
+  let due = 0, learning = 0, mastered = 0;
+  for (const it of items) {
+    const s = srsMap[it.id];
+    if (!s) due++;
+    else {
+      if (s.nextReview <= todayStr()) due++;
+      if (s.interval >= 7) mastered++;
+      else learning++;
+    }
+  }
+  document.getElementById("statTotal").textContent = items.length;
+  document.getElementById("statDue").textContent = due;
+  document.getElementById("statLearning").textContent = learning;
+  document.getElementById("statMastered").textContent = mastered;
+  document.getElementById("streakBadge").textContent = `🔥 連續學習 ${meta.streak} 天`;
+  document.getElementById("todayBadge").textContent = `今日已完成 ${meta.todayCount} 張`;
+}
+
+function populateEpisodeSelects() {
+  for (const sid of ["studyEpisodeFilter", "quizEpisodeFilter", "libEpisodeFilter"]) {
+    const sel = document.getElementById(sid);
+    const prev = sel.value || "all";
+    sel.innerHTML = `<option value="all">全部情境 (${episodes.length} 類)</option>`;
+    for (const ep of episodes) {
+      const opt = document.createElement("option");
+      opt.value = ep.id;
+      opt.textContent = `${ep.date || ep.id} — ${ep.title.slice(0, 36)}${ep.title.length > 36 ? "…" : ""} (${ep.items.length})`;
+      sel.appendChild(opt);
+    }
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+}
+
+let speakSeq = 0;
+function speak(text, rate = 1.0) {
+  if (!("speechSynthesis" in window)) {
+    showToast("您的瀏覽器不支援語音朗讀");
+    return;
+  }
+  const seq = ++speakSeq;
+  const synth = window.speechSynthesis;
+  const wasBusy = synth.speaking || synth.pending;
+  synth.cancel();
+  const clean = String(text || "").replace(/\[.*?\]/g, "").replace(/\(.*?\)/g, "").trim();
+  if (!clean) return;
+  const targetRate = Math.max(0.4, Math.min(1.5, Number(rate) || 1.0));
+  const runSpeak = () => {
+    if (seq !== speakSeq) return;
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = "en-US";
+    utter.rate = targetRate;
+    utter.pitch = 1.0;
+    synth.speak(utter);
+  };
+  if (wasBusy) setTimeout(runSpeak, 40);
+  else runSpeak();
+}
+
+function rateCard(id, quality) {
+  hasInteractedWithStudyCard = true;
+  const prev = getSRS(id);
+  let { reps, interval, ease } = prev;
+  if (quality === 1) { reps = 0; interval = 0; }
+  else {
+    if (reps === 0) interval = 1;
+    else if (reps === 1) interval = quality === 4 ? 5 : 3;
+    else {
+      const mult = quality === 2 ? 1.2 : quality === 4 ? ease * 1.3 : ease;
+      interval = Math.max(1, Math.round(interval * mult));
+    }
+    reps += 1;
+  }
+  if (quality === 2) ease = Math.max(1.3, ease - 0.15);
+  if (quality === 4) ease = Math.min(3.0, ease + 0.15);
+
+  const next = new Date();
+  next.setDate(next.getDate() + interval);
+  srsMap[id] = { reps, interval, ease: Number(ease.toFixed(2)), nextReview: next.toISOString().slice(0, 10), updatedAt: Date.now() };
+
+  const t = todayStr();
+  if (meta.lastStudyDate !== t) {
+    const yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    meta.streak = meta.lastStudyDate === yest.toISOString().slice(0, 10) ? meta.streak + 1 : 1;
+    meta.lastStudyDate = t;
+  }
+  meta.todayCount += 1;
+  saveState(true, true);
+  updateStats();
+
+  if (quality === 1) studyQueue.push(studyQueue[studyIdx]);
+  studyIdx++;
+  renderStudyCard();
+}
+
+function previewInterval(id, quality) {
+  const prev = getSRS(id);
+  if (quality === 1) return "立即重來";
+  let iv = 1;
+  if (prev.reps === 0) iv = 1;
+  else if (prev.reps === 1) iv = quality === 4 ? 5 : 3;
+  else iv = Math.max(1, Math.round(prev.interval * (quality === 2 ? 1.2 : quality === 4 ? prev.ease * 1.3 : prev.ease)));
+  return `${iv} 天後`;
+}
+
+function buildStudyQueue() {
+  const epFilter = document.getElementById("studyEpisodeFilter").value;
+  const mode = document.getElementById("studyModeFilter").value;
+  let items = allItems();
+  if (epFilter !== "all") items = items.filter(i => i.epId === epFilter);
+  if (mode === "due") items = items.filter(i => isDue(i.id));
+  studyQueue = items;
+  studyIdx = 0;
+  hasInteractedWithStudyCard = false;
+  renderStudyCard();
+}
+
+function renderStudyCard() {
+  const box = document.getElementById("studyContainer");
+  if (!studyQueue.length || studyIdx >= studyQueue.length) {
+    box.innerHTML = `
+      <div class="flashcard-wrap" style="align-items:center; justify-content:center; text-align:center;">
+        <div style="font-size:2.4rem;">🎉</div>
+        <h2 style="margin:8px 0 4px;">這個篩選條件下的卡片都完成了！</h2>
+        <p class="hint">您可以切換成「練習全部卡片」繼續複習，或切換「先看中文情境 → 口說回想英文」強化實戰反應。</p>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+          <button class="btn btn-primary" onclick="document.getElementById('studyModeFilter').value='all'; buildStudyQueue();">重新練習全部</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const item = studyQueue[studyIdx];
+  const dir = document.getElementById("studyPromptDir").value;
+  const s = srsMap[item.id];
+  const statusBadge = !s ? `<span class="badge">🆕 新卡片</span>` :
+    s.interval >= 7 ? `<span class="badge badge-mastered">✅ 已精通 (${s.interval}天)</span>` :
+    `<span class="badge">🔄 複習中 (${s.interval}天)</span>`;
+
+  const frontHtml = dir === "zh2en" ? `
+    <div class="card-front">
+      <div class="word-en" style="color:var(--primary);">${escapeHtml(item.zh)}</div>
+      <div class="hint" style="margin-bottom:14px;">先試著自己說出美式英文，再按顯示答案核對！</div>
+      <div class="audio-row">
+        <button class="btn btn-primary" id="revealBtn" onclick="revealCard()">👁 顯示英文答案 (Space)</button>
+      </div>
+    </div>
+  ` : `
+    <div class="card-front">
+      <div class="word-en">${escapeHtml(item.en)}</div>
+      ${item.ipa ? `<div class="word-ipa">${escapeHtml(item.ipa)}</div>` : ""}
+      <div class="audio-row">
+        <button class="btn" onclick="speak(studyQueue[studyIdx].en, 1.0)">🔊 常速發音</button>
+        <button class="btn" onclick="speak(studyQueue[studyIdx].en, 0.65)">🐢 慢速發音</button>
+        <button class="btn btn-primary" id="revealBtn" onclick="revealCard()">👁 顯示答案 (Space)</button>
+      </div>
+    </div>
+  `;
+
+  const backMainHtml = dir === "zh2en" ? `
+    <div class="zh-meaning" style="color:#fff;">${escapeHtml(item.en)}</div>
+    ${item.ipa ? `<div class="lib-ipa" style="margin:0 0 10px;">${escapeHtml(item.ipa)}</div>` : ""}
+    <div class="audio-row" style="justify-content:flex-start; margin-bottom:12px;">
+      <button class="btn" onclick="speak(studyQueue[studyIdx].en, 1.0)">🔊 常速發音</button>
+      <button class="btn" onclick="speak(studyQueue[studyIdx].en, 0.65)">🐢 慢速發音</button>
+    </div>
+  ` : `
+    <div class="zh-meaning">${escapeHtml(item.zh)}</div>
+  `;
+
+  box.innerHTML = `
+    <div class="flashcard-wrap">
+      <div>
+        <div class="card-meta">
+          <div class="badges">
+            <span class="badge badge-date">${escapeHtml(item.epDate)}</span>
+            <span class="badge">${escapeHtml(item.pos)}</span>
+            ${statusBadge}
+          </div>
+          <span class="hint" id="studyProgressText">進度 ${studyIdx + 1} / ${studyQueue.length}</span>
+        </div>
+
+        ${frontHtml}
+
+        <div class="card-back" id="cardBack">
+          ${backMainHtml}
+          ${item.example ? `<div class="detail-box"><div class="detail-title">💬 延伸親子對話</div><div>${escapeHtml(item.example)} <button class="btn" style="padding:2px 8px; font-size:0.75rem; margin-left:6px;" onclick="speak(studyQueue[studyIdx].example.split('(')[0], 0.92)">🔊 聽例句</button></div></div>` : ""}
+          ${item.etymology ? `<div class="detail-box"><div class="detail-title">💡 語氣與美式親子用法解析</div><div>${escapeHtml(item.etymology)}</div></div>` : ""}
+
+          <div class="srs-actions">
+            <button class="srs-btn btn-rose" onclick="rateCard('${escapeHtml(item.id)}', 1)">1. 忘了 <span>${previewInterval(item.id, 1)}</span></button>
+            <button class="srs-btn btn-amber" onclick="rateCard('${escapeHtml(item.id)}', 2)">2. 有點難 <span>${previewInterval(item.id, 2)}</span></button>
+            <button class="srs-btn btn-green" onclick="rateCard('${escapeHtml(item.id)}', 3)">3. 記住了 <span>${previewInterval(item.id, 3)}</span></button>
+            <button class="srs-btn btn-purple" onclick="rateCard('${escapeHtml(item.id)}', 4)">4. 太簡單 <span>${previewInterval(item.id, 4)}</span></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function revealCard() {
+  hasInteractedWithStudyCard = true;
+  const back = document.getElementById("cardBack");
+  const btn = document.getElementById("revealBtn");
+  if (back) back.classList.add("visible");
+  if (btn) btn.style.display = "none";
+}
+
+function refreshAllViews({ preserveStudyCard = true, preserveQuiz = true, forceRebuildStudy = false, updateLibrary = true } = {}) {
+  populateEpisodeSelects();
+  updateStats();
+  if (forceRebuildStudy || !preserveStudyCard) buildStudyQueue();
+  if (updateLibrary && document.getElementById("tab-library")?.classList.contains("active")) renderLibrary();
+  if (document.getElementById("tab-quiz")?.classList.contains("active") && (!preserveQuiz || !currentQuizItem)) nextQuiz();
+}
+
+function nextQuiz() {
+  const epFilter = document.getElementById("quizEpisodeFilter").value;
+  const type = document.getElementById("quizTypeFilter").value;
+  let pool = allItems();
+  if (epFilter !== "all") pool = pool.filter(i => i.epId === epFilter);
+  const box = document.getElementById("quizContainer");
+  if (!pool.length) { box.innerHTML = `<p class="hint">此條件下沒有題目。</p>`; return; }
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  currentQuizItem = item;
+
+  if (type === "mc-en2zh" || type === "mc-zh2en") {
+    const distractors = allItems().filter(i => i.id !== item.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    const options = [item, ...distractors].sort(() => Math.random() - 0.5);
+    const isZh2En = type === "mc-zh2en";
+    box.innerHTML = `
+      <div class="badges" style="margin-bottom:10px;">
+        <span class="badge badge-date">${escapeHtml(item.epDate)}</span>
+        <span class="badge">${escapeHtml(item.pos)}</span>
+      </div>
+      <div class="word-en" style="font-size:1.35rem; ${isZh2En ? 'color:var(--primary);' : ''}">${escapeHtml(isZh2En ? item.zh : item.en)}</div>
+      ${!isZh2En && item.ipa ? `<div class="word-ipa" style="text-align:left; margin:4px 0 8px;">${escapeHtml(item.ipa)}</div>` : ""}
+      ${!isZh2En ? `<button class="btn" style="margin-top:6px;" onclick="speak(currentQuizItem.en)">🔊 朗讀題目</button>` : ""}
+      <div class="quiz-options">
+        ${options.map(o => `<button class="quiz-opt" onclick="checkMC(this, '${o.id === item.id}', ${isZh2En})">${escapeHtml(isZh2En ? o.en : o.zh)}</button>`).join("")}
+      </div>
+      <div id="quizFeedback" style="margin-top:14px;"></div>`;
+  } else {
+    box.innerHTML = `
+      <div class="badges" style="margin-bottom:10px;">
+        <span class="badge badge-date">${escapeHtml(item.epDate)}</span>
+        <span class="badge">${escapeHtml(item.pos)}</span>
+      </div>
+      <div style="font-size:1.2rem; font-weight:700; color:var(--green); margin-bottom:10px;">${escapeHtml(item.zh)}</div>
+      <div class="controls-row">
+        <button class="btn" onclick="speak(currentQuizItem.en, 0.85)">🔊 聽發音提示</button>
+        <input type="text" id="spellInput" placeholder="輸入對應美式英文句子..." style="flex:1; min-width:200px;" onkeydown="if(event.key==='Enter') checkSpell()" />
+        <button class="btn btn-primary" onclick="checkSpell()">送出檢查</button>
+      </div>
+      <div id="quizFeedback" style="margin-top:14px;"></div>`;
+    setTimeout(() => document.getElementById("spellInput")?.focus(), 50);
+  }
+}
+
+function checkMC(btn, isCorrectStr, isZh2En) {
+  const isCorrect = isCorrectStr === "true";
+  document.querySelectorAll(".quiz-opt").forEach(b => b.disabled = true);
+  btn.classList.add(isCorrect ? "correct" : "wrong");
+  const ansText = isZh2En ? currentQuizItem.en : currentQuizItem.zh;
+  document.getElementById("quizFeedback").innerHTML = `
+    <div class="detail-box">
+      <div class="detail-title">${isCorrect ? "✅ 答對了！" : "❌ 正確答案：" + escapeHtml(ansText)}</div>
+      <div style="margin:6px 0;"><button class="btn" style="padding:4px 10px; font-size:0.8rem;" onclick="speak(currentQuizItem.en)">🔊 聽標準發音</button></div>
+      ${currentQuizItem.etymology ? `<div>${escapeHtml(currentQuizItem.etymology)}</div>` : ""}
+    </div>`;
+}
+
+function checkSpell() {
+  const inp = document.getElementById("spellInput");
+  if (!inp) return;
+  const normalize = s => s.toLowerCase().replace(/[^a-z0-9\s']/g, " ").replace(/\s+/g, " ").trim();
+  const ok = normalize(inp.value) === normalize(currentQuizItem.en);
+  document.getElementById("quizFeedback").innerHTML = `
+    <div class="detail-box" style="border:1px solid ${ok ? "var(--green)" : "var(--rose)"}">
+      <div class="detail-title">${ok ? "✅ 完全正確！" : "❌ 參考句：" + escapeHtml(currentQuizItem.en)}</div>
+      ${currentQuizItem.ipa ? `<div class="lib-ipa" style="margin:2px 0 6px;">${escapeHtml(currentQuizItem.ipa)}</div>` : ""}
+      <div>${escapeHtml(currentQuizItem.etymology || currentQuizItem.example || "")}</div>
+    </div>`;
+}
+
+function renderLibrary() {
+  const ep = document.getElementById("libEpisodeFilter").value;
+  const st = document.getElementById("libStatusFilter").value;
+  const q = document.getElementById("libSearch").value.trim().toLowerCase();
+
+  let items = allItems();
+  if (ep !== "all") items = items.filter(i => i.epId === ep);
+  if (st === "new") items = items.filter(i => !srsMap[i.id]);
+  if (st === "learning") items = items.filter(i => srsMap[i.id] && srsMap[i.id].interval < 7);
+  if (st === "mastered") items = items.filter(i => srsMap[i.id] && srsMap[i.id].interval >= 7);
+  if (q) {
+    items = items.filter(i => (i.en + " " + i.zh + " " + (i.etymology || "") + " " + (i.example || "") + " " + i.epTitle).toLowerCase().includes(q));
+  }
+
+  document.getElementById("libCount").textContent = `共顯示 ${items.length} 句結果`;
+  document.getElementById("libList").innerHTML = items.map(item => {
+    const s = srsMap[item.id];
+    const stText = !s ? "未學習" : s.interval >= 7 ? `已精通 (${s.interval}天)` : `學習中 (${s.interval}天)`;
+    return `
+      <div class="lib-item">
+        <div class="lib-head">
+          <div>
+            <div class="lib-en">${escapeHtml(item.en)}${item.ipa ? `<span class="lib-ipa">${escapeHtml(item.ipa)}</span>` : ""}</div>
+            <div class="lib-zh">${escapeHtml(item.zh)}</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-date">${escapeHtml(item.epDate)}</span>
+            <span class="badge">${escapeHtml(item.pos)}</span>
+            <span class="badge">${stText}</span>
+            <button class="btn" style="padding:3px 9px; font-size:0.78rem;" data-en="${escapeHtml(item.en)}" onclick="speak(this.dataset.en)">🔊</button>
+          </div>
+        </div>
+        ${item.example ? `<div class="lib-sub">💬 ${escapeHtml(item.example)}</div>` : ""}
+        ${item.etymology ? `<div class="lib-sub">💡 ${escapeHtml(item.etymology)}</div>` : ""}
+      </div>`;
+  }).join("");
+}
+
+function parseNoteLines(raw) {
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  let idx = 1;
+  for (const line of lines) {
+    let en = "", zh = "";
+    if (line.includes("=")) {
+      const p = line.split("=");
+      en = p[0].trim(); zh = p.slice(1).join("=").trim();
+    } else if (line.includes("＝")) {
+      const p = line.split("＝");
+      en = p[0].trim(); zh = p.slice(1).join("＝").trim();
+    } else {
+      const m = line.match(/^(.*?)([\u4e00-\u9fff].*)$/);
+      if (m) { en = m[1].trim(); zh = m[2].trim(); }
+      else { en = line; zh = "（待補充中文解釋）"; }
+    }
+    if (en) {
+      items.push({ id: `imp-${Date.now()}-${idx++}`, en, zh, pos: "自訂新增", ipa: "", example: "", etymology: "", correction: "" });
+    }
+  }
+  return items;
+}
+
+function addImportedEpisode(date, title, items) {
+  const epId = date || todayStr();
+  episodes = mergeEpisodes(episodes, [{ id: epId, date: epId, title: title || `親子對話 ${epId}`, items }]);
+  saveState(true, true);
+  refreshAllViews({ preserveStudyCard: false, preserveQuiz: true, forceRebuildStudy: true });
+  showToast(`已成功匯入 ${items.length} 句親子對話！`);
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// Event Listeners
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    const target = btn.dataset.tab;
+    document.getElementById("tab-" + target).classList.add("active");
+    if (target === "quiz" && !currentQuizItem) nextQuiz();
+    if (target === "library") renderLibrary();
+  });
+});
+
+document.getElementById("headerSyncPill").addEventListener("click", () => syncBidirectional({ silent: false, mode: "bidirectional" }));
+
+function setAutoPushEnabled(enabled, announce = true) {
+  deviceSyncCfg.autoPush = Boolean(enabled);
+  sanitizeAutoPushSettings();
+  saveDeviceSyncConfig();
+  updateAutoSyncToggleUI();
+  restartAutoPushInterval();
+  if (deviceSyncCfg.autoPush) {
+    const pending = Number(deviceSyncCfg.pendingCount || 0);
+    if (pending > 0 && deviceSyncCfg.gasUrl && deviceSyncCfg.autoPushMode === "immediate") scheduleAutoPush();
+    else updateIdleSyncPill();
+    if (announce) showToast("⚡ 已開啟自動同步");
+  } else {
+    clearTimeout(autoPushTimer);
+    resyncQueued = false;
+    updateIdleSyncPill();
+    if (announce) showToast("⏸ 已暫停自動同步，改由手動點擊同步");
+  }
+}
+
+function applyAutoPushFreqChange(announce = true) {
+  const modeSel = document.getElementById("gasAutoPushModeSelect");
+  const cardsInp = document.getElementById("gasAutoPushCardsInput");
+  const minsInp = document.getElementById("gasAutoPushMinsInput");
+  if (modeSel) deviceSyncCfg.autoPushMode = modeSel.value;
+  if (cardsInp && cardsInp.value !== "") deviceSyncCfg.autoPushEveryCards = Number(cardsInp.value);
+  if (minsInp && minsInp.value !== "") deviceSyncCfg.autoPushEveryMinutes = Number(minsInp.value);
+  sanitizeAutoPushSettings();
+  saveDeviceSyncConfig();
+  updateAutoSyncToggleUI();
+  restartAutoPushInterval();
+  updateIdleSyncPill();
+  if (announce) showToast("✅ 已更新自動同步頻率設定");
+}
+
+document.getElementById("headerAutoSyncBtn").addEventListener("click", () => setAutoPushEnabled(!deviceSyncCfg.autoPush, true));
+document.getElementById("gasAutoPushChk").addEventListener("change", e => setAutoPushEnabled(e.target.checked, true));
+document.getElementById("gasAutoPushModeSelect").addEventListener("change", () => applyAutoPushFreqChange(true));
+document.getElementById("gasAutoPushCardsInput").addEventListener("change", () => applyAutoPushFreqChange(true));
+document.getElementById("gasAutoPushMinsInput").addEventListener("change", () => applyAutoPushFreqChange(true));
+document.getElementById("gasAutoPullChk").addEventListener("change", e => {
+  deviceSyncCfg.autoPull = Boolean(e.target.checked);
+  saveDeviceSyncConfig();
+  showToast(deviceSyncCfg.autoPull ? "🔄 已開啟網頁啟動自動拉取" : "⏸ 已關閉網頁啟動自動拉取");
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && deviceSyncCfg.autoPush && deviceSyncCfg.gasUrl && Number(deviceSyncCfg.pendingCount || 0) > 0 && !syncInFlight) {
+    clearTimeout(autoPushTimer);
+    syncBidirectional({ silent: true, mode: "bidirectional" });
+  }
+});
+
+document.getElementById("toggleTokenVisBtn").addEventListener("click", () => {
+  const inp = document.getElementById("gasTokenInput");
+  const btn = document.getElementById("toggleTokenVisBtn");
+  const isPwd = inp.type === "password";
+  inp.type = isPwd ? "text" : "password";
+  btn.textContent = isPwd ? "🙈 隱藏" : "👁 顯示";
+});
+
+document.getElementById("saveSyncCfgBtn").addEventListener("click", () => {
+  syncCfgFromInputsIfPresent();
+  updateAutoSyncToggleUI();
+  restartAutoPushInterval();
+  updateIdleSyncPill();
+  appendSyncLog(`已儲存本機同步設定（裝置：${deviceSyncCfg.deviceName}，空間：${deviceSyncCfg.profileId}）。`);
+  showToast("✅ 本機同步設定已儲存（僅存於此裝置）");
+});
+
+document.getElementById("resetDefaultGasUrlBtn").addEventListener("click", () => {
+  document.getElementById("gasUrlInput").value = DEFAULT_GAS_URL;
+  deviceSyncCfg.gasUrl = DEFAULT_GAS_URL;
+  saveDeviceSyncConfig();
+  showToast("已還原為預設 Apps Script 網址");
+});
+
+document.getElementById("syncNowBtn").addEventListener("click", () => syncBidirectional({ silent: false, mode: "bidirectional" }));
+document.getElementById("pullOnlyBtn").addEventListener("click", () => syncBidirectional({ silent: false, mode: "pull" }));
+document.getElementById("pushOnlyBtn").addEventListener("click", () => {
+  if (!confirm("確定要用目前裝置的資料強制覆蓋雲端資料嗎？")) return;
+  syncBidirectional({ silent: false, mode: "push" });
+});
+
+document.getElementById("studyEpisodeFilter").addEventListener("change", buildStudyQueue);
+document.getElementById("studyModeFilter").addEventListener("change", buildStudyQueue);
+document.getElementById("studyPromptDir").addEventListener("change", renderStudyCard);
+document.getElementById("shuffleStudyBtn").addEventListener("click", () => {
+  hasInteractedWithStudyCard = true;
+  studyQueue.sort(() => Math.random() - 0.5);
+  studyIdx = 0;
+  renderStudyCard();
+  showToast("已隨機洗牌！");
+});
+
+document.getElementById("quizEpisodeFilter").addEventListener("change", nextQuiz);
+document.getElementById("quizTypeFilter").addEventListener("change", nextQuiz);
+document.getElementById("nextQuizBtn").addEventListener("click", nextQuiz);
+
+document.getElementById("libEpisodeFilter").addEventListener("change", renderLibrary);
+document.getElementById("libStatusFilter").addEventListener("change", renderLibrary);
+document.getElementById("libSearch").addEventListener("input", renderLibrary);
+
+document.getElementById("importParseBtn").addEventListener("click", () => {
+  const date = document.getElementById("importDate").value.trim() || todayStr();
+  const title = document.getElementById("importTitle").value.trim() || `親子對話 ${date}`;
+  const items = parseNoteLines(document.getElementById("importText").value);
+  if (!items.length) return showToast("請先貼上至少一行句子");
+  addImportedEpisode(date, title, items);
+  document.getElementById("importText").value = "";
+});
+
+document.getElementById("importFileInput").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  if (file.name.endsWith(".json")) {
+    try {
+      const data = JSON.parse(text);
+      episodes = mergeEpisodes(episodes, Array.isArray(data) ? data : (data.episodes || []));
+      saveState(true, true);
+      refreshAllViews({ forceRebuildStudy: true });
+      showToast("已從 JSON 檔更新句庫！");
+    } catch { showToast("JSON 格式錯誤"); }
+  } else {
+    const items = parseNoteLines(text);
+    addImportedEpisode(todayStr(), file.name.replace(/\.[^.]+$/, ""), items);
+  }
+  e.target.value = "";
+});
+
+function downloadJson(filename, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportSelfContainedHtml() {
+  meta.savedAt = Date.now();
+  saveState(false, false);
+  const clone = document.documentElement.cloneNode(true);
+  const stateEl = clone.querySelector("#parenting-embedded-state");
+  if (stateEl) stateEl.textContent = JSON.stringify({ episodes, srsMap, meta }).replace(/<\//g, "<\\/");
+  ["#studyContainer", "#quizContainer", "#libList"].forEach(sel => {
+    const el = clone.querySelector(sel);
+    if (el) el.innerHTML = "";
+  });
+  ["#gasUrlInput", "#gasProfileInput", "#gasTokenInput", "#gasDeviceNameInput"].forEach(sel => {
+    const inp = clone.querySelector(sel);
+    if (inp) inp.removeAttribute("value");
+  });
+  const logBox = clone.querySelector("#syncLogBox");
+  if (logBox) logBox.textContent = "[系統就緒] 已載入本機獨立快取（parenting_en_*_v1），與 CNN10 完全隔離。";
+  const toast = clone.querySelector("#toast");
+  if (toast) toast.style.display = "none";
+
+  const blob = new Blob(["<!DOCTYPE html>\n" + clone.outerHTML], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Parenting_English_Trainer.html";
+  a.click();
+  showToast("已下載含最新進度的 HTML（本機同步設定已獨立隔離）");
+}
+
+document.getElementById("exportSelfHtmlBtn").addEventListener("click", exportSelfContainedHtml);
+document.getElementById("quickSaveHtmlBtn").addEventListener("click", exportSelfContainedHtml);
+document.getElementById("exportProgressBtn").addEventListener("click", () => {
+  downloadJson(`Parenting_English_Backup_${todayStr()}.json`, { episodes, srsMap, meta });
+  showToast("已匯出完整備份檔！");
+});
+document.getElementById("exportDataJsonBtn").addEventListener("click", () => {
+  downloadJson("parenting_data.json", episodes);
+  showToast("已匯出 parenting_data.json！");
+});
+
+document.getElementById("restoreProgressInput").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.episodes) episodes = mergeEpisodes(episodes, data.episodes);
+    if (data.srsMap) srsMap = mergeSrsMaps(srsMap, data.srsMap);
+    if (data.meta) meta = mergeMeta(meta, data.meta);
+    saveState(true, true);
+    refreshAllViews({ preserveStudyCard: false, preserveQuiz: false, forceRebuildStudy: true });
+    showToast("學習進度已還原並合併！");
+  } catch { showToast("無法讀取備份檔"); }
+  e.target.value = "";
+});
+
+document.getElementById("resetProgressBtn").addEventListener("click", () => {
+  if (!confirm("確定要清除所有複習進度嗎？（句庫內容不會刪除）")) return;
+  srsMap = {};
+  meta = { streak: 0, lastStudyDate: null, todayCount: 0, todayDate: todayStr(), savedAt: Date.now() };
+  saveState(true, true);
+  refreshAllViews({ preserveStudyCard: false, preserveQuiz: false, forceRebuildStudy: true });
+  showToast("學習進度已重置");
+});
+
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("tab-study").classList.contains("active")) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (e.code === "Space") { e.preventDefault(); revealCard(); }
+  else if (e.key.toLowerCase() === "a" && studyQueue[studyIdx]) speak(studyQueue[studyIdx].en);
+  else if (["1","2","3","4"].includes(e.key)) {
+    const back = document.getElementById("cardBack");
+    if (back && back.classList.contains("visible") && studyQueue[studyIdx]) {
+      rateCard(studyQueue[studyIdx].id, Number(e.key));
+    }
+  }
+});
+
+// Boot Sequence
+loadDeviceSyncConfig();
+loadState();
+refreshAllViews({ preserveStudyCard: false, preserveQuiz: false, forceRebuildStudy: true });
+
+if (deviceSyncCfg.autoPull && deviceSyncCfg.gasUrl) {
+  syncBidirectional({ silent: true, mode: deviceSyncCfg.autoPush ? "bidirectional" : "pull", isInitialSync: true });
+}
+</script>
+</body>
+</html>
